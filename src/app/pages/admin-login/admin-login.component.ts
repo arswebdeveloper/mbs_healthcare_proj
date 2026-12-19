@@ -66,7 +66,7 @@ export class AdminLoginComponent implements OnDestroy {
     this.errorTimer = setTimeout(() => {
       this.errorMessage.set('');
       this.errorTimer = null;
-    }, 3000);
+    }, 6000);
   }
 
   switchMode(next: LoginViewMode): void {

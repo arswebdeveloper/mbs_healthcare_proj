@@ -1,5 +1,9 @@
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { Firestore, getFirestore } from 'firebase/firestore';
+import {
+  Firestore,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import { FIREBASE_WEB_CONFIG } from '../config/firebase.config';
 
 let primaryApp: FirebaseApp | null = null;
@@ -16,7 +20,15 @@ export function getFirebaseApp(): FirebaseApp {
 
 export function getFirebaseDb(): Firestore {
   if (!primaryDb) {
-    primaryDb = getFirestore(getFirebaseApp());
+    const app = getFirebaseApp();
+    try {
+      // Auto-detect long polling improves reliability on mobile cellular networks and WebViews
+      primaryDb = initializeFirestore(app, {
+        experimentalAutoDetectLongPolling: true,
+      });
+    } catch {
+      primaryDb = getFirestore(app);
+    }
   }
   return primaryDb;
 }
