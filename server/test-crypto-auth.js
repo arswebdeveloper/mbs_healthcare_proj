@@ -23,8 +23,8 @@ async function sha256Hex(text) {
 
 function extractSidCookie(setCookieHeader) {
   if (!setCookieHeader) return '';
-  const m = String(setCookieHeader).match(/mbs_admin_sid=([^;]+)/);
-  return m ? `mbs_admin_sid=${m[1]}` : '';
+  const m = String(setCookieHeader).match(/__session=([^;]+)/);
+  return m ? `__session=${m[1]}` : '';
 }
 
 async function encryptedPost(baseUrl, endpoint, payload, session) {
@@ -146,7 +146,7 @@ async function run() {
       passwordHash: defaultPwHash,
     });
     assert.equal(loginRes.status, 200);
-    assert.ok(loginRes.cookie.includes('mbs_admin_sid='));
+    assert.ok(loginRes.cookie.includes('__session='));
     assert.ok(loginRes.headers.get('set-cookie').includes('HttpOnly'));
     assert.ok(loginRes.headers.get('set-cookie').includes('SameSite=Strict'));
     assert.ok(loginRes.data.csrfToken);

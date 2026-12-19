@@ -8,14 +8,11 @@ const STORE_PATH = process.env.MBS_STORE_PATH
   ? path.resolve(process.env.MBS_STORE_PATH)
   : path.join(DATA_DIR, 'store.json');
 const STORE_DIR = path.dirname(STORE_PATH);
-const SEED_PRODUCTS_PATH = path.join(
-  __dirname,
-  '..',
-  'src',
-  'assets',
-  'data',
-  'seed-products.json'
-);
+const SEED_PRODUCTS_PATH = fs.existsSync(
+  path.join(__dirname, 'seed-products.json')
+)
+  ? path.join(__dirname, 'seed-products.json')
+  : path.join(__dirname, '..', 'src', 'assets', 'data', 'seed-products.json');
 
 function getInitialAdminPassword() {
   return (
@@ -180,9 +177,88 @@ function writeStore(store) {
   fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
 }
 
+let firestoreDb = null;
+function setFirestoreDb(db) {
+  firestoreDb = db;
+}
+
+function normalizeLoadedStore(store) {
+  let dirty = false;
+  if (Array.isArray(store.users)) {
+    for (const u of store.users) {
+      if (!u.passwordHash || !u.salt) {
+        const rec = makeHashedPasswordRecord(getInitialAdminPassword());
+        u.salt = rec.salt;
+        u.passwordHash = rec.passwordHash;
+        dirty = true;
+      }
+    }
+  }
+  const now = new Date();
+  const key = getMonthKey(now);
+  if (!store.analytics) {
+    store.analytics = {
+      monthly: [],
+      mails: [],
+      productInterests: [],
+      securityEvents: [],
+    };
+    dirty = true;
+  }
+  if (!Array.isArray(store.analytics.securityEvents)) {
+    store.analytics.securityEvents = [];
+    dirty = true;
+  }
+  if (!Array.isArray(store.analytics.monthly)) {
+    store.analytics.monthly = [];
+    dirty = true;
+  }
+  if (!store.analytics.monthly.some((m) => m.monthKey === key)) {
+    store.analytics.monthly.push({
+      monthKey: key,
+      label: getMonthLabel(now),
+      visitorsCount: 0,
+      interestsCount: 0,
+      mailsCount: 0,
+    });
+    store.analytics.monthly = store.analytics.monthly.slice(-12);
+    dirty = true;
+  }
+  return { store, dirty };
+}
+
+async function readStoreAsync() {
+  if (!firestoreDb) {
+    return readStore();
+  }
+  const docRef = firestoreDb.collection('mbs_portal').doc('state');
+  const snap = await docRef.get();
+  if (!snap.exists) {
+    const initial = createInitialStore();
+    await docRef.set(initial);
+    return initial;
+  }
+  const { store, dirty } = normalizeLoadedStore(snap.data());
+  if (dirty) {
+    await docRef.set(store);
+  }
+  return store;
+}
+
+async function writeStoreAsync(store) {
+  if (!firestoreDb) {
+    writeStore(store);
+    return;
+  }
+  await firestoreDb.collection('mbs_portal').doc('state').set(store);
+}
+
 module.exports = {
   readStore,
   writeStore,
+  readStoreAsync,
+  writeStoreAsync,
+  setFirestoreDb,
   loadSeedProducts,
   getMonthKey,
   getMonthLabel,

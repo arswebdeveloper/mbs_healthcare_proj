@@ -14,8 +14,9 @@ const {
   encryptResponsePayload,
 } = require('./crypto-envelope');
 const {
-  readStore,
-  writeStore,
+  readStoreAsync,
+  writeStoreAsync,
+  setFirestoreDb,
   loadSeedProducts,
   getMonthKey,
   getMonthLabel,
@@ -73,13 +74,131 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '12mb' }));
 
-// Active sessions & OTP challenges
-const sessions = new Map();
+// Ephemeral state (backed by Firestore when running inside Firebase Cloud Functions)
+const inMemoryHandshakeKeys = new Map();
+const inMemorySessions = new Map();
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const otpChallenges = new Map();
+const inMemoryOtpChallenges = new Map();
 const OTP_TTL_MS = 15 * 60 * 1000;
 const lastTestOtpByChallenge = new Map();
 const rateBuckets = new Map();
+
+let firestoreDb = null;
+
+function configureCloudBackend(db) {
+  firestoreDb = db || null;
+  setFirestoreDb(firestoreDb);
+}
+
+const handshakeKeyRepo = {
+  async get(keyId) {
+    if (!firestoreDb) {
+      return inMemoryHandshakeKeys.get(keyId) || null;
+    }
+    const snap = await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`hs_${keyId}`)
+      .get();
+    return snap.exists ? snap.data() : null;
+  },
+  async set(keyId, entry) {
+    if (!firestoreDb) {
+      inMemoryHandshakeKeys.set(keyId, entry);
+      if (inMemoryHandshakeKeys.size > 300) {
+        const now = Date.now();
+        for (const [k, v] of inMemoryHandshakeKeys.entries()) {
+          if (v.createdAt < now - 10 * 60 * 1000) inMemoryHandshakeKeys.delete(k);
+        }
+      }
+      return;
+    }
+    await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`hs_${keyId}`)
+      .set({
+        kind: 'handshake',
+        privateJwk: entry.privateJwk,
+        createdAt: entry.createdAt,
+      });
+  },
+};
+
+const sessionRepo = {
+  async get(token) {
+    if (!firestoreDb) {
+      return inMemorySessions.get(token) || null;
+    }
+    const snap = await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`sess_${token}`)
+      .get();
+    return snap.exists ? snap.data() : null;
+  },
+  async set(token, sess) {
+    if (!firestoreDb) {
+      inMemorySessions.set(token, sess);
+      return;
+    }
+    await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`sess_${token}`)
+      .set({ kind: 'session', ...sess });
+  },
+  async delete(token) {
+    if (!firestoreDb) {
+      inMemorySessions.delete(token);
+      return;
+    }
+    await firestoreDb.collection('mbs_ephemeral').doc(`sess_${token}`).delete();
+  },
+  async revokeByUserId(userId) {
+    if (!firestoreDb) {
+      for (const [tok, s] of inMemorySessions.entries()) {
+        if (s.userId === userId) inMemorySessions.delete(tok);
+      }
+      return;
+    }
+    const qs = await firestoreDb
+      .collection('mbs_ephemeral')
+      .where('kind', '==', 'session')
+      .where('userId', '==', userId)
+      .get();
+    if (qs.empty) return;
+    const batch = firestoreDb.batch();
+    qs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+  },
+};
+
+const otpRepo = {
+  async get(challengeId) {
+    if (!firestoreDb) {
+      return inMemoryOtpChallenges.get(challengeId) || null;
+    }
+    const snap = await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`otp_${challengeId}`)
+      .get();
+    return snap.exists ? snap.data() : null;
+  },
+  async set(challengeId, data) {
+    if (!firestoreDb) {
+      inMemoryOtpChallenges.set(challengeId, data);
+      return;
+    }
+    await firestoreDb
+      .collection('mbs_ephemeral')
+      .doc(`otp_${challengeId}`)
+      .set({ kind: 'otp', ...data });
+  },
+  async delete(challengeId) {
+    if (!firestoreDb) {
+      inMemoryOtpChallenges.delete(challengeId);
+      return;
+    }
+    await firestoreDb.collection('mbs_ephemeral').doc(`otp_${challengeId}`).delete();
+  },
+};
 
 function checkRateLimit(bucketKey, maxAttempts, windowMs) {
   const now = Date.now();
@@ -155,8 +274,9 @@ function isHttpsRequest(req) {
 }
 
 function setSessionCookie(req, res, token) {
+  // Firebase Hosting strips every cookie except "__session" before forwarding to Cloud Functions
   const parts = [
-    `mbs_admin_sid=${encodeURIComponent(token)}`,
+    `__session=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Strict',
@@ -170,7 +290,7 @@ function setSessionCookie(req, res, token) {
 
 function clearSessionCookie(req, res) {
   const parts = [
-    'mbs_admin_sid=',
+    '__session=',
     'Path=/',
     'HttpOnly',
     'SameSite=Strict',
@@ -207,9 +327,9 @@ function timingSafeHexEqual(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 }
 
-function getSessionFromHeader(req) {
+async function getSessionFromHeader(req) {
   const cookies = parseCookies(req);
-  let token = cookies.mbs_admin_sid || '';
+  let token = cookies.__session || cookies.mbs_admin_sid || '';
   let fromCookie = Boolean(token);
 
   if (!token) {
@@ -222,9 +342,9 @@ function getSessionFromHeader(req) {
   }
   if (!token) return null;
 
-  const sess = sessions.get(token);
+  const sess = await sessionRepo.get(token);
   if (!sess || sess.expiresAt < Date.now()) {
-    sessions.delete(token);
+    await sessionRepo.delete(token);
     return null;
   }
 
@@ -238,31 +358,35 @@ function getSessionFromHeader(req) {
     return null;
   }
 
-  const store = readStore();
+  const store = await readStoreAsync();
   const user = store.users.find(
     (u) => u.id === sess.userId && u.hasAccess === true
   );
   if (!user) {
-    sessions.delete(token);
+    await sessionRepo.delete(token);
     return null;
   }
   return { token, sess, user, store };
 }
 
-function requireAuth(req, res, next) {
-  const ctx = getSessionFromHeader(req);
-  if (!ctx) {
-    res.status(401).json({ ok: false, error: 'Unauthorized or access revoked.' });
-    return;
+async function requireAuth(req, res, next) {
+  try {
+    const ctx = await getSessionFromHeader(req);
+    if (!ctx) {
+      res.status(401).json({ ok: false, error: 'Unauthorized or access revoked.' });
+      return;
+    }
+    req.authCtx = ctx;
+    next();
+  } catch (err) {
+    next(err);
   }
-  req.authCtx = ctx;
-  next();
 }
 
 async function handleEncrypted(req, res, handler) {
   let decrypted;
   try {
-    decrypted = await decryptRequestEnvelope(req.body);
+    decrypted = await decryptRequestEnvelope(req.body, handshakeKeyRepo);
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message || 'Invalid encrypted request.' });
     return;
@@ -290,15 +414,15 @@ async function handleEncrypted(req, res, handler) {
 
 app.get('/api/auth/handshake', async (_req, res) => {
   try {
-    const payload = await createHandshakeKey();
+    const payload = await createHandshakeKey(handshakeKeyRepo);
     res.json(payload);
   } catch (err) {
     res.status(500).json({ ok: false, message: err.message });
   }
 });
 
-app.post('/api/auth/login', (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/auth/login', async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const email = String(data.email || '').trim().toLowerCase();
     const passwordSha256 = String(data.passwordHash || '').trim().toLowerCase();
     const ip = getClientIp(req);
@@ -315,7 +439,7 @@ app.post('/api/auth/login', (req, res) => {
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     const userIdx = store.users.findIndex(
       (u) => u.email.toLowerCase() === email
     );
@@ -346,11 +470,11 @@ app.post('/api/auth/login', (req, res) => {
     }
 
     user.lastLoginAt = new Date().toISOString();
-    writeStore(store);
+    await writeStoreAsync(store);
 
     const token = crypto.randomBytes(32).toString('hex');
     const csrfToken = crypto.randomBytes(24).toString('hex');
-    sessions.set(token, {
+    await sessionRepo.set(token, {
       userId: user.id,
       email: user.email,
       csrfToken,
@@ -371,8 +495,8 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
-app.post('/api/auth/forgot-password/request', (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/auth/forgot-password/request', async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const email = String(data.email || '').trim().toLowerCase();
     const ip = getClientIp(req);
     if (!checkRateLimit(`otp-req:${ip}`, 6, 15 * 60 * 1000)) {
@@ -387,7 +511,7 @@ app.post('/api/auth/forgot-password/request', (req, res) => {
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     const user = store.users.find((u) => u.email.toLowerCase() === email);
     if (!user || !user.hasAccess) {
       const err = new Error('Access denied. Contact your administrator.');
@@ -402,7 +526,7 @@ app.post('/api/auth/forgot-password/request', (req, res) => {
     const challengeId = `otp-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
 
     const expiresAt = Date.now() + OTP_TTL_MS;
-    otpChallenges.set(challengeId, {
+    await otpRepo.set(challengeId, {
       id: challengeId,
       userId: user.id,
       email: user.email,
@@ -419,7 +543,7 @@ app.post('/api/auth/forgot-password/request', (req, res) => {
       name: user.name,
       detail: 'Password reset 6-digit OTP requested via server OTP service',
     });
-    writeStore(store);
+    await writeStoreAsync(store);
 
     const expiresAtTime = new Date(expiresAt).toLocaleTimeString('en-US', {
       hour: '2-digit',
@@ -446,7 +570,7 @@ app.post('/api/auth/forgot-password/request', (req, res) => {
         expiresAtTime,
       });
     } catch (err) {
-      otpChallenges.delete(challengeId);
+      await otpRepo.delete(challengeId);
       throw err;
     }
 
@@ -460,8 +584,8 @@ app.post('/api/auth/forgot-password/request', (req, res) => {
   });
 });
 
-app.post('/api/auth/forgot-password/verify', (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/auth/forgot-password/verify', async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const ip = getClientIp(req);
     if (!checkRateLimit(`otp-ver:${ip}`, 10, 15 * 60 * 1000)) {
       const err = new Error('Too many verification attempts. Please try again later.');
@@ -479,20 +603,20 @@ app.post('/api/auth/forgot-password/verify', (req, res) => {
       throw err;
     }
 
-    const ch = otpChallenges.get(challengeId);
+    const ch = await otpRepo.get(challengeId);
     if (!ch || ch.email.toLowerCase() !== email) {
       const err = new Error('OTP session not found or expired. Please request a new OTP.');
       err.statusCode = 400;
       throw err;
     }
     if (ch.expiresAt < Date.now()) {
-      otpChallenges.delete(challengeId);
+      await otpRepo.delete(challengeId);
       const err = new Error('This OTP has expired. Please request a new 6-digit OTP.');
       err.statusCode = 400;
       throw err;
     }
     if (ch.attempts >= 5) {
-      otpChallenges.delete(challengeId);
+      await otpRepo.delete(challengeId);
       const err = new Error('Too many failed OTP attempts. Please request a new OTP.');
       err.statusCode = 429;
       throw err;
@@ -501,23 +625,24 @@ app.post('/api/auth/forgot-password/verify', (req, res) => {
     const computed = hashPasswordSalted(otpSha256, ch.otpSalt);
     if (!timingSafeHexEqual(computed, ch.otpHash)) {
       ch.attempts += 1;
+      await otpRepo.set(challengeId, ch);
       const err = new Error('Invalid 6-digit OTP. Please check your email and try again.');
       err.statusCode = 401;
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     const user = store.users.find(
       (u) => u.id === ch.userId && u.hasAccess === true
     );
     if (!user) {
-      otpChallenges.delete(challengeId);
+      await otpRepo.delete(challengeId);
       const err = new Error('Access denied. Contact your administrator.');
       err.statusCode = 403;
       throw err;
     }
 
-    otpChallenges.delete(challengeId);
+    await otpRepo.delete(challengeId);
     user.lastLoginAt = new Date().toISOString();
     recordSecurityEvent(store, {
       type: 'otp_verified',
@@ -525,11 +650,11 @@ app.post('/api/auth/forgot-password/verify', (req, res) => {
       name: user.name,
       detail: 'Email OTP verified; redirected to Update Password page',
     });
-    writeStore(store);
+    await writeStoreAsync(store);
 
     const token = crypto.randomBytes(32).toString('hex');
     const csrfToken = crypto.randomBytes(24).toString('hex');
-    sessions.set(token, {
+    await sessionRepo.set(token, {
       userId: user.id,
       email: user.email,
       csrfToken,
@@ -552,8 +677,8 @@ app.post('/api/auth/forgot-password/verify', (req, res) => {
   });
 });
 
-app.post('/api/auth/change-password', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/auth/change-password', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const viaOtpReset = data.viaOtpReset === true;
     const currentPasswordSha256 = String(data.currentPasswordHash || '')
       .trim()
@@ -576,7 +701,7 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     const userIdx = store.users.findIndex(
       (u) => u.id === req.authCtx.user.id && u.hasAccess === true
     );
@@ -606,6 +731,7 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
     user.passwordHash = hashPasswordScrypt(newPasswordSha256, newSalt);
     user.passwordUpdatedAt = nowIso;
     req.authCtx.sess.otpResetAuthorized = false;
+    await sessionRepo.set(req.authCtx.token, req.authCtx.sess);
 
     recordSecurityEvent(store, {
       type: canSkipCurrent ? 'password_reset_otp' : 'password_changed',
@@ -615,7 +741,7 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
         ? 'Password reset & updated after Email OTP verification'
         : 'Password updated from Account Security',
     });
-    writeStore(store);
+    await writeStoreAsync(store);
 
     return {
       ok: true,
@@ -639,14 +765,17 @@ app.get('/api/auth/session', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
   const cookies = parseCookies(req);
+  if (cookies.__session) {
+    await sessionRepo.delete(cookies.__session);
+  }
   if (cookies.mbs_admin_sid) {
-    sessions.delete(cookies.mbs_admin_sid);
+    await sessionRepo.delete(cookies.mbs_admin_sid);
   }
   const auth = req.headers.authorization || '';
   const m = auth.match(/^Bearer\s+(.+)$/i);
-  if (m) sessions.delete(m[1].trim());
+  if (m) await sessionRepo.delete(m[1].trim());
   clearSessionCookie(req, res);
   res.json({ ok: true });
 });
@@ -668,9 +797,9 @@ function sanitizeUser(u) {
   };
 }
 
-app.post('/api/admin/users/list', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async () => {
-    const store = readStore();
+app.post('/api/admin/users/list', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async () => {
+    const store = await readStoreAsync();
     return {
       ok: true,
       users: store.users.map(sanitizeUser),
@@ -678,8 +807,8 @@ app.post('/api/admin/users/list', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/admin/users/add', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/admin/users/add', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const name = String(data.name || '').trim();
     const email = String(data.email || '').trim().toLowerCase();
     const role = String(data.role || 'Admin').trim() || 'Admin';
@@ -697,7 +826,7 @@ app.post('/api/admin/users/add', requireAuth, (req, res) => {
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     if (store.users.some((u) => u.email.toLowerCase() === email)) {
       const err = new Error('An admin user with this email already exists.');
       err.statusCode = 409;
@@ -720,16 +849,16 @@ app.post('/api/admin/users/add', requireAuth, (req, res) => {
     };
 
     store.users.push(created);
-    writeStore(store);
+    await writeStoreAsync(store);
 
     return { ok: true, user: sanitizeUser(created) };
   });
 });
 
-app.post('/api/admin/users/toggle-access', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/admin/users/toggle-access', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const userId = String(data.id || '').trim();
-    const store = readStore();
+    const store = await readStoreAsync();
     const target = store.users.find((u) => u.id === userId);
     if (!target) {
       const err = new Error('User not found.');
@@ -743,20 +872,18 @@ app.post('/api/admin/users/toggle-access', requireAuth, (req, res) => {
     }
 
     target.hasAccess = !target.hasAccess;
-    writeStore(store);
+    await writeStoreAsync(store);
 
     if (!target.hasAccess) {
-      for (const [tok, s] of sessions.entries()) {
-        if (s.userId === target.id) sessions.delete(tok);
-      }
+      await sessionRepo.revokeByUserId(target.id);
     }
 
     return { ok: true, user: sanitizeUser(target) };
   });
 });
 
-app.post('/api/admin/users/reset-password', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/admin/users/reset-password', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const userId = String(data.id || '').trim();
     const newPasswordSha256 = String(data.newPasswordHash || '')
       .trim()
@@ -768,7 +895,7 @@ app.post('/api/admin/users/reset-password', requireAuth, (req, res) => {
       throw err;
     }
 
-    const store = readStore();
+    const store = await readStoreAsync();
     const target = store.users.find((u) => u.id === userId);
     if (!target) {
       const err = new Error('User not found.');
@@ -786,16 +913,16 @@ app.post('/api/admin/users/reset-password', requireAuth, (req, res) => {
       name: target.name,
       detail: `Password reset by ${req.authCtx.user.email}`,
     });
-    writeStore(store);
+    await writeStoreAsync(store);
 
     return { ok: true, user: sanitizeUser(target) };
   });
 });
 
-app.post('/api/admin/users/remove', requireAuth, (req, res) => {
-  handleEncrypted(req, res, async (data) => {
+app.post('/api/admin/users/remove', requireAuth, async (req, res) => {
+  await handleEncrypted(req, res, async (data) => {
     const userId = String(data.id || '').trim();
-    const store = readStore();
+    const store = await readStoreAsync();
     const target = store.users.find((u) => u.id === userId);
     if (!target) {
       const err = new Error('User not found.');
@@ -809,11 +936,9 @@ app.post('/api/admin/users/remove', requireAuth, (req, res) => {
     }
 
     store.users = store.users.filter((u) => u.id !== userId);
-    writeStore(store);
+    await writeStoreAsync(store);
 
-    for (const [tok, s] of sessions.entries()) {
-      if (s.userId === userId) sessions.delete(tok);
-    }
+    await sessionRepo.revokeByUserId(userId);
 
     return { ok: true };
   });
@@ -823,14 +948,14 @@ app.post('/api/admin/users/remove', requireAuth, (req, res) => {
 // 3. PRODUCTS API (ASK PRICE STANDARDIZED)
 // ---------------------------------------------------------------------------
 
-app.get('/api/products', (_req, res) => {
-  const store = readStore();
+app.get('/api/products', async (_req, res) => {
+  const store = await readStoreAsync();
   res.json({ ok: true, products: store.products });
 });
 
-app.post('/api/products', requireAuth, (req, res) => {
+app.post('/api/products', requireAuth, async (req, res) => {
   const b = req.body || {};
-  const store = readStore();
+  const store = await readStoreAsync();
   const created = {
     id: `prod-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
     name: String(b.name || '').trim(),
@@ -845,12 +970,12 @@ app.post('/api/products', requireAuth, (req, res) => {
     updatedAt: new Date().toISOString(),
   };
   store.products.unshift(created);
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true, product: created });
 });
 
-app.put('/api/products/:id', requireAuth, (req, res) => {
-  const store = readStore();
+app.put('/api/products/:id', requireAuth, async (req, res) => {
+  const store = await readStoreAsync();
   const idx = store.products.findIndex((p) => p.id === req.params.id);
   if (idx === -1) {
     res.status(404).json({ ok: false, message: 'Product not found.' });
@@ -872,12 +997,12 @@ app.put('/api/products/:id', requireAuth, (req, res) => {
     inStock: b.inStock !== undefined ? Boolean(b.inStock) : cur.inStock,
     updatedAt: new Date().toISOString(),
   };
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true, product: store.products[idx] });
 });
 
-app.patch('/api/products/:id/toggle-stock', requireAuth, (req, res) => {
-  const store = readStore();
+app.patch('/api/products/:id/toggle-stock', requireAuth, async (req, res) => {
+  const store = await readStoreAsync();
   const prod = store.products.find((p) => p.id === req.params.id);
   if (!prod) {
     res.status(404).json({ ok: false, message: 'Product not found.' });
@@ -885,21 +1010,21 @@ app.patch('/api/products/:id/toggle-stock', requireAuth, (req, res) => {
   }
   prod.inStock = !prod.inStock;
   prod.updatedAt = new Date().toISOString();
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true, product: prod });
 });
 
-app.delete('/api/products/:id', requireAuth, (req, res) => {
-  const store = readStore();
+app.delete('/api/products/:id', requireAuth, async (req, res) => {
+  const store = await readStoreAsync();
   store.products = store.products.filter((p) => p.id !== req.params.id);
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true });
 });
 
-app.post('/api/products/reset', requireAuth, (_req, res) => {
-  const store = readStore();
+app.post('/api/products/reset', requireAuth, async (_req, res) => {
+  const store = await readStoreAsync();
   store.products = loadSeedProducts();
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true, products: store.products });
 });
 
@@ -925,8 +1050,8 @@ function ensureCurrentMonthBucket(store) {
   return bucket;
 }
 
-app.get('/api/analytics', requireAuth, (_req, res) => {
-  const store = readStore();
+app.get('/api/analytics', requireAuth, async (_req, res) => {
+  const store = await readStoreAsync();
   ensureCurrentMonthBucket(store);
   res.json({
     ok: true,
@@ -939,8 +1064,8 @@ app.get('/api/analytics', requireAuth, (_req, res) => {
   });
 });
 
-app.post('/api/mails/:id/reveal', requireAuth, (req, res) => {
-  const store = readStore();
+app.post('/api/mails/:id/reveal', requireAuth, async (req, res) => {
+  const store = await readStoreAsync();
   const mail = store.analytics.mails.find((m) => m.id === req.params.id);
   if (!mail) {
     res.status(404).json({ ok: false, message: 'Enquiry not found.' });
@@ -952,7 +1077,7 @@ app.post('/api/mails/:id/reveal', requireAuth, (req, res) => {
     name: req.authCtx.user.name,
     detail: `Revealed customer contact for enquiry ${mail.id}`,
   });
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({
     ok: true,
     id: mail.id,
@@ -961,19 +1086,19 @@ app.post('/api/mails/:id/reveal', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/analytics/visit', (req, res) => {
+app.post('/api/analytics/visit', async (req, res) => {
   if (!checkRateLimit(`visit:${getClientIp(req)}`, 60, 60 * 1000)) {
     res.status(429).json({ ok: false });
     return;
   }
-  const store = readStore();
+  const store = await readStoreAsync();
   const bucket = ensureCurrentMonthBucket(store);
   bucket.visitorsCount += 1;
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true });
 });
 
-app.post('/api/analytics/interest', (req, res) => {
+app.post('/api/analytics/interest', async (req, res) => {
   if (!checkRateLimit(`interest:${getClientIp(req)}`, 60, 60 * 1000)) {
     res.status(429).json({ ok: false });
     return;
@@ -984,7 +1109,7 @@ app.post('/api/analytics/interest', (req, res) => {
     res.status(400).json({ ok: false });
     return;
   }
-  const store = readStore();
+  const store = await readStoreAsync();
   const bucket = ensureCurrentMonthBucket(store);
   bucket.interestsCount += 1;
 
@@ -1007,7 +1132,7 @@ app.post('/api/analytics/interest', (req, res) => {
     });
   }
 
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true });
 });
 
@@ -1033,7 +1158,7 @@ app.post('/api/mails', async (req, res) => {
     return;
   }
 
-  const store = readStore();
+  const store = await readStoreAsync();
   const bucket = ensureCurrentMonthBucket(store);
   bucket.mailsCount += 1;
   bucket.interestsCount += 1;
@@ -1071,41 +1196,41 @@ app.post('/api/mails', async (req, res) => {
     }
   }
 
-  writeStore(store);
+  await writeStoreAsync(store);
   await sendEnquiryNotification(created);
   // Minimal DTO: do not echo submitted customer PII back in HTTP response
   res.json({ ok: true, id: created.id, createdAt: created.createdAt });
 });
 
-app.patch('/api/mails/:id', requireAuth, (req, res) => {
+app.patch('/api/mails/:id', requireAuth, async (req, res) => {
   const status = req.body?.status;
   if (!['New', 'Quoted', 'Replied'].includes(status)) {
     res.status(400).json({ ok: false });
     return;
   }
-  const store = readStore();
+  const store = await readStoreAsync();
   const mail = store.analytics.mails.find((m) => m.id === req.params.id);
   if (!mail) {
     res.status(404).json({ ok: false });
     return;
   }
   mail.status = status;
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true, mail });
 });
 
-app.delete('/api/mails/:id', requireAuth, (req, res) => {
-  const store = readStore();
+app.delete('/api/mails/:id', requireAuth, async (req, res) => {
+  const store = await readStoreAsync();
   store.analytics.mails = store.analytics.mails.filter(
     (m) => m.id !== req.params.id
   );
-  writeStore(store);
+  await writeStoreAsync(store);
   res.json({ ok: true });
 });
 
-// Serve built Angular app in production if present
+// Serve built Angular app in local production if present (disabled inside Cloud Functions)
 const distBrowserDir = path.join(__dirname, '..', 'dist', 'mbs-healthcare', 'browser');
-if (fs.existsSync(distBrowserDir)) {
+if (!process.env.FUNCTION_TARGET && !process.env.K_SERVICE && fs.existsSync(distBrowserDir)) {
   app.use(
     express.static(distBrowserDir, {
       setHeaders(res, filePath) {
@@ -1123,10 +1248,18 @@ if (fs.existsSync(distBrowserDir)) {
   });
 }
 
+app.use((err, _req, res, _next) => {
+  const status = err?.statusCode || 500;
+  res.status(status).json({
+    ok: false,
+    message: status < 500 ? err.message : 'Internal server error.',
+  });
+});
+
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`MBS Healthcare API running on http://localhost:${PORT}`);
   });
 }
 
-module.exports = { app, lastTestOtpByChallenge };
+module.exports = { app, lastTestOtpByChallenge, configureCloudBackend };

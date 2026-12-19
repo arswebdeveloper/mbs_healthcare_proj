@@ -65,10 +65,12 @@ function hashOtpSalted(otp, salt) {
     .digest('hex');
 }
 
-async function createHandshakeKey() {
+async function createHandshakeKey(keyRepo) {
   const now = Date.now();
-  for (const [k, v] of keyStore.entries()) {
-    if (v.expiresAt < now) keyStore.delete(k);
+  if (!keyRepo) {
+    for (const [k, v] of keyStore.entries()) {
+      if (v.expiresAt < now) keyStore.delete(k);
+    }
   }
 
   const keyPair = await subtle.generateKey(
@@ -78,13 +80,15 @@ async function createHandshakeKey() {
   );
 
   const publicJwk = await subtle.exportKey('jwk', keyPair.publicKey);
+  const privateJwk = await subtle.exportKey('jwk', keyPair.privateKey);
   const keyId = crypto.randomUUID();
   const expiresAt = now + HANDSHAKE_TTL_MS;
 
-  keyStore.set(keyId, {
-    privateKey: keyPair.privateKey,
-    expiresAt,
-  });
+  if (keyRepo) {
+    await keyRepo.set(keyId, { privateJwk, expiresAt });
+  } else {
+    keyStore.set(keyId, { privateJwk, expiresAt });
+  }
 
   return { keyId, serverPublicKeyJwk: publicJwk, expiresAt };
 }
@@ -119,13 +123,13 @@ async function deriveSharedAesKey(serverPrivateKey, clientPubJwk, keyId) {
   );
 }
 
-async function decryptRequestEnvelope(envelope) {
+async function decryptRequestEnvelope(envelope, keyRepo) {
   const { keyId, clientPub, iv, ct, digest } = envelope || {};
   if (!keyId || !clientPub || !iv || !ct || !digest) {
     throw new Error('Malformed encrypted payload.');
   }
 
-  const entry = keyStore.get(keyId);
+  const entry = keyRepo ? await keyRepo.get(keyId) : keyStore.get(keyId);
   if (!entry || entry.expiresAt < Date.now()) {
     throw new Error('Security handshake expired. Please retry.');
   }
@@ -135,7 +139,14 @@ async function decryptRequestEnvelope(envelope) {
     throw new Error('Payload integrity verification failed.');
   }
 
-  const aesKey = await deriveSharedAesKey(entry.privateKey, clientPub, keyId);
+  const serverPrivateKey = await subtle.importKey(
+    'jwk',
+    entry.privateJwk,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    ['deriveBits']
+  );
+  const aesKey = await deriveSharedAesKey(serverPrivateKey, clientPub, keyId);
   const plainBuf = await subtle.decrypt(
     { name: 'AES-GCM', iv: b64Decode(iv) },
     aesKey,

@@ -42,6 +42,11 @@ testem.log
 server/.env
 !server/.env.example
 server/data/*.json
+functions/node_modules/
+functions/app/
+functions/.env
+!functions/.env.example
+.firebase/
 firebase-debug.log*
 
 # System files
