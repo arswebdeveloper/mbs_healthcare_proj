@@ -186,15 +186,22 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   async confirmAdminResetPassword(): Promise<void> {
     const target = this.resetTarget();
     if (!target) return;
+    if (!this.resetPolicy().valid) {
+      this.errorMessage.set('Password must satisfy the standard password policy.');
+      return;
+    }
 
     this.errorMessage.set('');
     try {
-      const msg = await this.auth.adminResetUserPassword(target.email);
+      await this.auth.adminResetUserPassword(
+        target.id,
+        this.resetPasswordSignal()
+      );
       this.closeResetModal();
-      this.showToast(msg);
+      this.showToast(`Password updated for ${target.email}.`);
     } catch (err) {
       this.errorMessage.set(
-        err instanceof Error ? err.message : 'Unable to send password reset email.'
+        err instanceof Error ? err.message : 'Unable to reset password.'
       );
     }
   }

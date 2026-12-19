@@ -219,11 +219,41 @@
       </div>
 
       <div class="reset-body">
-        <p class="muted" style="margin: 0 0 1rem; line-height: 1.55;">
-          A secure Firebase password reset link will be emailed directly to
-          <strong>{{ target.email }}</strong> so they can set a new password from
-          their phone or computer.
-        </p>
+        <label class="field">
+          <span>
+            New Password *
+            <button
+              type="button"
+              class="gen-link"
+              (click)="generateResetPassword()"
+            >
+              Generate Strong
+            </button>
+          </span>
+          <div class="pw-wrap">
+            <input
+              [type]="showResetPassword() ? 'text' : 'password'"
+              [ngModel]="resetPasswordSignal()"
+              (ngModelChange)="resetPasswordSignal.set($event)"
+              placeholder="••••••••••"
+            />
+            <button
+              type="button"
+              class="pw-toggle"
+              (click)="showResetPassword.set(!showResetPassword())"
+            >
+              {{ showResetPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </label>
+
+        <div class="policy-strip">
+          <span [class.ok]="resetPolicy().minLength">8+ chars</span>
+          <span [class.ok]="resetPolicy().hasUpper">Upper</span>
+          <span [class.ok]="resetPolicy().hasLower">Lower</span>
+          <span [class.ok]="resetPolicy().hasNumber">Number</span>
+          <span [class.ok]="resetPolicy().hasSpecial">Special</span>
+        </div>
 
         <div class="modal-footer">
           <button type="button" class="btn o2" (click)="closeResetModal()">
@@ -232,9 +262,10 @@
           <button
             type="button"
             class="btn"
+            [disabled]="!resetPolicy().valid"
             (click)="confirmAdminResetPassword()"
           >
-            Send Reset Link Email
+            Update Password
           </button>
         </div>
       </div>

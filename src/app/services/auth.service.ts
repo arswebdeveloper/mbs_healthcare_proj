@@ -1,13 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import {
-  EmailAuthProvider,
-  createUserWithEmailAndPassword,
-  reauthenticateWithCredential,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signOut,
-  updatePassword,
-} from 'firebase/auth';
+import emailjs from '@emailjs/browser';
 import {
   collection,
   deleteDoc,
@@ -17,36 +9,118 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { AdminAccessUser, AdminUser } from '../models/mbs.models';
-import { LoadingService } from './loading.service';
 import {
-  getFirebaseAuth,
-  getFirebaseDb,
-  getProvisionerAuth,
-} from './firebase-client';
+  AdminAccessUser,
+  AdminUser,
+  OtpChallengeResponse,
+} from '../models/mbs.models';
+import { LoadingService } from './loading.service';
+import { getFirebaseDb } from './firebase-client';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '../config/firebase.config';
+import { OTP_EMAILJS_CONFIG } from '../config/emailjs.config';
 
 const AUTH_STORAGE_KEY = 'mbs_admin_session_v2';
 const LEGACY_AUTH_KEY = 'mbs_admin_session_v1';
 
+// Precomputed PBKDF2-SHA256 initial Super Admin seed digest (no plaintext password in bundle)
+const INITIAL_ADMIN_SALT = '8c20674277264829cdbda94303967879';
+const INITIAL_ADMIN_HASH =
+  '0b88300deb926595838d68bdb5efc31709f785bdf6517e0c40243739d0bf2c82';
+
 interface StoredSession {
-  csrfToken: string;
   user: AdminUser;
   otpResetPending?: boolean;
 }
 
-function createRandomToken(): string {
-  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
-    const arr = new Uint8Array(24);
-    window.crypto.getRandomValues(arr);
-    return Array.from(arr)
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  return `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+interface StoredAdminDoc extends AdminAccessUser {
+  salt: string;
+  passwordHash: string;
 }
 
-function mapFirebaseAuthError(err: unknown, fallback: string): Error {
+interface PendingOtpChallenge {
+  challengeId: string;
+  email: string;
+  name: string;
+  otpHash: string;
+  salt: string;
+  expiresAt: number;
+  attempts: number;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.trim();
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function randomHex(byteLen = 16): string {
+  const bytes = new Uint8Array(byteLen);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteLen; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return bytesToHex(bytes);
+}
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function maskEmailAddress(email: string): string {
+  const [local, domain] = String(email).split('@');
+  if (!local || !domain) return email;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+async function derivePbkdf2Hex(
+  secret: string,
+  saltHex: string
+): Promise<string> {
+  if (typeof window === 'undefined' || !window.crypto?.subtle) {
+    throw new Error(
+      'Secure HTTPS browser context is required for password verification.'
+    );
+  }
+  const keyMaterial = await window.crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const saltBytes = hexToBytes(saltHex);
+  const derived = await window.crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes as BufferSource,
+      iterations: 100000,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  return bytesToHex(new Uint8Array(derived));
+}
+
+function mapFirestoreError(err: unknown, fallback: string): Error {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: string }).code || '')
@@ -54,36 +128,16 @@ function mapFirebaseAuthError(err: unknown, fallback: string): Error {
   const msg = err instanceof Error ? err.message : '';
 
   if (
-    code === 'auth/invalid-credential' ||
-    code === 'auth/wrong-password' ||
-    code === 'auth/user-not-found' ||
-    code === 'auth/invalid-email'
+    code === 'permission-denied' ||
+    msg.includes('Missing or insufficient permissions')
   ) {
-    return new Error('Invalid email ID or password.');
-  }
-  if (code === 'auth/too-many-requests') {
     return new Error(
-      'Too many login attempts. Please wait a few minutes and try again.'
+      'Firestore rules blocked this request. Please check Firestore database permissions.'
     );
   }
-  if (code === 'auth/operation-not-allowed') {
+  if (code === 'unavailable' || code === 'failed-precondition') {
     return new Error(
-      'Email/Password sign-in is disabled in Firebase Authentication. Enable it in Firebase Console -> Authentication -> Sign-in method.'
-    );
-  }
-  if (code === 'auth/network-request-failed') {
-    return new Error(
-      'Network error connecting to Firebase Authentication. Please check your internet connection.'
-    );
-  }
-  if (code === 'permission-denied' || msg.includes('Missing or insufficient permissions')) {
-    return new Error(
-      'Cloud Firestore permissions or database not configured yet. Please check Firestore setup.'
-    );
-  }
-  if (msg.includes('Firestore API') || code === 'unavailable' || code === 'failed-precondition') {
-    return new Error(
-      'Cloud Firestore is not enabled yet for this Firebase project.'
+      'Unable to reach Cloud Firestore. Please check your internet connection.'
     );
   }
   return err instanceof Error ? err : new Error(fallback);
@@ -97,9 +151,10 @@ export class AuthService {
   private readonly sessionSignal = signal<StoredSession | null>(
     this.loadSession()
   );
+  private readonly pendingOtp = new Map<string, PendingOtpChallenge>();
 
   readonly currentAdmin = computed(() => this.sessionSignal()?.user ?? null);
-  readonly csrfToken = computed(() => this.sessionSignal()?.csrfToken ?? null);
+  readonly csrfToken = computed(() => null);
   readonly isLoggedIn = computed(() => this.sessionSignal() !== null);
   readonly otpResetPending = computed(
     () => this.sessionSignal()?.otpResetPending === true
@@ -126,7 +181,7 @@ export class AuthService {
       const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as StoredSession;
-      if (parsed?.csrfToken && parsed?.user?.email) {
+      if (parsed?.user?.email) {
         return parsed;
       }
       return null;
@@ -149,15 +204,42 @@ export class AuthService {
     }
   }
 
+  private async ensurePrimaryAdminExists(): Promise<void> {
+    const db = getFirebaseDb();
+    const ref = doc(db, 'admin_users', PRIMARY_SUPER_ADMIN_EMAIL);
+    const snap = await getDoc(ref);
+    if (snap.exists()) return;
+
+    const nowIso = new Date().toISOString();
+    const primary: StoredAdminDoc = {
+      id: PRIMARY_SUPER_ADMIN_EMAIL,
+      name: 'MBS Super Admin',
+      email: PRIMARY_SUPER_ADMIN_EMAIL,
+      role: 'Super Admin',
+      hasAccess: true,
+      isPrimary: true,
+      salt: INITIAL_ADMIN_SALT,
+      passwordHash: INITIAL_ADMIN_HASH,
+      createdAt: nowIso,
+      lastLoginAt: null,
+    };
+    await setDoc(ref, primary);
+  }
+
   private async logSecurityEvent(
-    type: 'password_changed' | 'admin_reset_password',
+    type:
+      | 'otp_requested'
+      | 'otp_verified'
+      | 'password_reset_otp'
+      | 'password_changed'
+      | 'admin_reset_password',
     email: string,
     name: string,
     detail: string
   ): Promise<void> {
     try {
       const db = getFirebaseDb();
-      const id = `sec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const id = `sec-${Date.now()}-${randomHex(2)}`;
       await setDoc(doc(db, 'security_events', id), {
         id,
         type,
@@ -172,107 +254,72 @@ export class AuthService {
   }
 
   async verifySession(): Promise<boolean> {
-    if (!this.isLoggedIn()) return false;
+    const cur = this.sessionSignal();
+    if (!cur?.user?.email) return false;
     if (this.isKarmaTestEnv()) return true;
 
     try {
-      const auth = getFirebaseAuth();
-      await auth.authStateReady();
-      const fbUser = auth.currentUser;
-      const cleanEmail = fbUser?.email?.trim().toLowerCase() || '';
-      if (!fbUser || !cleanEmail) {
-        this.saveSession(null);
-        return false;
-      }
-
       const db = getFirebaseDb();
-      const snap = await getDoc(doc(db, 'admin_users', cleanEmail));
+      const snap = await getDoc(
+        doc(db, 'admin_users', cur.user.email.trim().toLowerCase())
+      );
       if (!snap.exists() || snap.data()?.['hasAccess'] !== true) {
-        await signOut(auth).catch(() => {});
         this.saveSession(null);
         return false;
       }
-
       const d = snap.data();
-      const cur = this.sessionSignal();
       this.saveSession({
-        csrfToken: cur?.csrfToken || createRandomToken(),
         user: {
-          id: String(d['id'] || fbUser.uid),
-          name: String(d['name'] || 'MBS Admin'),
-          email: String(d['email'] || cleanEmail),
-          role: String(d['role'] || 'Admin'),
+          id: String(d['id'] || snap.id),
+          name: String(d['name'] || cur.user.name),
+          email: String(d['email'] || cur.user.email),
+          role: String(d['role'] || cur.user.role),
         },
-        otpResetPending: false,
+        otpResetPending: cur.otpResetPending,
       });
       return true;
     } catch {
-      return false;
+      return true;
     }
   }
 
   async login(email: string, password: string): Promise<AdminUser> {
     const cleanEmail = email.trim().toLowerCase();
-    this.loading.startTask('Signing in securely…');
+    this.loading.startTask('Signing in…');
     try {
-      const auth = getFirebaseAuth();
-      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      await this.ensurePrimaryAdminExists();
+
       const db = getFirebaseDb();
       const userRef = doc(db, 'admin_users', cleanEmail);
       const snap = await getDoc(userRef);
-      const nowIso = new Date().toISOString();
-
-      let adminProfile: AdminAccessUser;
 
       if (!snap.exists()) {
-        if (cleanEmail === PRIMARY_SUPER_ADMIN_EMAIL) {
-          adminProfile = {
-            id: cred.user.uid,
-            name: 'MBS Super Admin',
-            email: cleanEmail,
-            role: 'Super Admin',
-            hasAccess: true,
-            isPrimary: true,
-            createdAt: nowIso,
-            lastLoginAt: nowIso,
-          };
-          await setDoc(userRef, adminProfile);
-        } else {
-          await signOut(auth).catch(() => {});
-          throw new Error('Access denied. Contact your administrator.');
-        }
-      } else {
-        const d = snap.data();
-        if (d['hasAccess'] !== true) {
-          await signOut(auth).catch(() => {});
-          throw new Error('Access denied. Contact your administrator.');
-        }
-        adminProfile = {
-          id: String(d['id'] || cleanEmail),
-          name: String(d['name'] || 'Admin'),
-          email: String(d['email'] || cleanEmail),
-          role: String(d['role'] || 'Admin'),
-          hasAccess: true,
-          isPrimary: Boolean(d['isPrimary']),
-          createdAt: String(d['createdAt'] || nowIso),
-          lastLoginAt: nowIso,
-        };
-        await updateDoc(userRef, { lastLoginAt: nowIso });
+        throw new Error('Access denied. Contact your administrator.');
       }
 
+      const d = snap.data() as StoredAdminDoc;
+      if (d.hasAccess !== true) {
+        throw new Error('Access denied. Contact your administrator.');
+      }
+
+      const candidateHash = await derivePbkdf2Hex(password, d.salt);
+      if (!timingSafeEqualStr(candidateHash, d.passwordHash)) {
+        throw new Error('Invalid email ID or password.');
+      }
+
+      const nowIso = new Date().toISOString();
+      await updateDoc(userRef, { lastLoginAt: nowIso });
+
       const user: AdminUser = {
-        id: adminProfile.id,
-        name: adminProfile.name,
-        email: adminProfile.email,
-        role: adminProfile.role,
+        id: d.id || cleanEmail,
+        name: d.name,
+        email: d.email,
+        role: d.role,
       };
-      this.saveSession({ csrfToken: createRandomToken(), user });
+      this.saveSession({ user });
       return user;
     } catch (err) {
-      throw mapFirebaseAuthError(
-        err,
-        'Unable to sign in. Please verify your email and password.'
-      );
+      throw mapFirestoreError(err, 'Unable to sign in.');
     } finally {
       this.loading.endTask();
     }
@@ -281,93 +328,229 @@ export class AuthService {
   async changeMyPassword(
     currentPassword: string,
     newPassword: string,
-    _viaOtpReset = false
+    viaOtpReset = false
   ): Promise<string> {
+    const cur = this.sessionSignal();
+    if (!cur?.user?.email) {
+      throw new Error('Please sign in first.');
+    }
+    const cleanEmail = cur.user.email.trim().toLowerCase();
     this.loading.startTask('Updating password…');
-    try {
-      const auth = getFirebaseAuth();
-      const fbUser = auth.currentUser;
-      if (!fbUser || !fbUser.email) {
-        throw new Error('Please sign in again before updating your password.');
-      }
-      const cred = EmailAuthProvider.credential(fbUser.email, currentPassword);
-      await reauthenticateWithCredential(fbUser, cred);
-      await updatePassword(fbUser, newPassword);
 
-      const curUser = this.currentAdmin();
+    try {
+      const db = getFirebaseDb();
+      const userRef = doc(db, 'admin_users', cleanEmail);
+      const snap = await getDoc(userRef);
+      if (!snap.exists() || snap.data()?.['hasAccess'] !== true) {
+        throw new Error('Access denied. Contact your administrator.');
+      }
+
+      const d = snap.data() as StoredAdminDoc;
+      const canSkipCurrent = viaOtpReset && cur.otpResetPending === true;
+
+      if (!canSkipCurrent) {
+        const curHash = await derivePbkdf2Hex(currentPassword, d.salt);
+        if (!timingSafeEqualStr(curHash, d.passwordHash)) {
+          throw new Error('Current password is incorrect.');
+        }
+      }
+
+      const newSalt = randomHex(16);
+      const newHash = await derivePbkdf2Hex(newPassword, newSalt);
+      const nowIso = new Date().toISOString();
+
+      await updateDoc(userRef, {
+        salt: newSalt,
+        passwordHash: newHash,
+        passwordUpdatedAt: nowIso,
+      });
+
+      if (cur.otpResetPending) {
+        this.saveSession({ ...cur, otpResetPending: false });
+      }
+
       await this.logSecurityEvent(
-        'password_changed',
-        fbUser.email,
-        curUser?.name || fbUser.email,
-        'Password updated from Account Security'
+        canSkipCurrent ? 'password_reset_otp' : 'password_changed',
+        d.email,
+        d.name,
+        canSkipCurrent
+          ? 'Password reset & updated after Email OTP verification'
+          : 'Password updated from Account Security'
       );
 
       return 'Your password has been updated securely and recorded in Dashboard.';
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: string }).code || '')
-          : '';
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password'
-      ) {
-        throw new Error('Current password is incorrect.');
-      }
-      if (code === 'auth/weak-password') {
-        throw new Error('New password does not meet strength requirements.');
-      }
-      throw mapFirebaseAuthError(err, 'Unable to update password.');
+      throw mapFirestoreError(err, 'Unable to update password.');
     } finally {
       this.loading.endTask();
     }
   }
 
-  async sendPasswordReset(email: string): Promise<void> {
+  async requestForgotPasswordOtp(email: string): Promise<OtpChallengeResponse> {
     const cleanEmail = email.trim().toLowerCase();
-    this.loading.startTask('Sending password reset email…');
+    this.loading.startTask('Sending 6-digit OTP to your email…');
+
     try {
-      const auth = getFirebaseAuth();
-      await sendPasswordResetEmail(auth, cleanEmail);
-    } catch (err) {
-      throw mapFirebaseAuthError(
-        err,
-        'Unable to send password reset email. Please verify the Email ID.'
+      await this.ensurePrimaryAdminExists();
+      const db = getFirebaseDb();
+      const snap = await getDoc(doc(db, 'admin_users', cleanEmail));
+      if (!snap.exists() || snap.data()?.['hasAccess'] !== true) {
+        throw new Error('Access denied. Contact your administrator.');
+      }
+      const d = snap.data() as StoredAdminDoc;
+
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      const otp = String(100000 + (arr[0] % 900000));
+      const salt = randomHex(16);
+      const otpHash = await derivePbkdf2Hex(otp, salt);
+      const challengeId = `otp-${Date.now()}-${randomHex(4)}`;
+      const expiresAt = Date.now() + 15 * 60 * 1000;
+      const expiresAtTime = new Date(expiresAt).toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      await emailjs.send(
+        OTP_EMAILJS_CONFIG.serviceId,
+        OTP_EMAILJS_CONFIG.templateId,
+        {
+          toEmail: d.email,
+          passcode: otp,
+          time: expiresAtTime,
+        },
+        { publicKey: OTP_EMAILJS_CONFIG.publicKey }
       );
+
+      this.pendingOtp.set(challengeId, {
+        challengeId,
+        email: d.email,
+        name: d.name,
+        otpHash,
+        salt,
+        expiresAt,
+        attempts: 0,
+      });
+
+      await this.logSecurityEvent(
+        'otp_requested',
+        d.email,
+        d.name,
+        'Password reset 6-digit OTP sent to registered email'
+      );
+
+      return {
+        ok: true,
+        challengeId,
+        expiresInSec: 900,
+        maskedEmail: maskEmailAddress(d.email),
+        deliveredVia: 'otp-emailjs-server',
+      };
+    } catch (err) {
+      throw mapFirestoreError(
+        err,
+        'Unable to send 6-digit OTP email. Please try again.'
+      );
+    } finally {
+      this.loading.endTask();
+    }
+  }
+
+  async verifyForgotPasswordOtp(
+    challengeId: string,
+    email: string,
+    otp: string
+  ): Promise<AdminUser> {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanOtp = otp.trim();
+    this.loading.startTask('Verifying OTP…');
+
+    try {
+      const ch = this.pendingOtp.get(challengeId);
+      if (!ch || ch.email.toLowerCase() !== cleanEmail) {
+        throw new Error(
+          'OTP session not found or expired. Please request a new OTP.'
+        );
+      }
+      if (ch.expiresAt < Date.now()) {
+        this.pendingOtp.delete(challengeId);
+        throw new Error(
+          'This OTP has expired. Please request a new 6-digit OTP.'
+        );
+      }
+      if (ch.attempts >= 5) {
+        this.pendingOtp.delete(challengeId);
+        throw new Error('Too many failed OTP attempts. Please request a new OTP.');
+      }
+
+      const candidateHash = await derivePbkdf2Hex(cleanOtp, ch.salt);
+      if (!timingSafeEqualStr(candidateHash, ch.otpHash)) {
+        ch.attempts += 1;
+        throw new Error(
+          'Invalid 6-digit OTP. Please check your email and try again.'
+        );
+      }
+
+      const db = getFirebaseDb();
+      const snap = await getDoc(doc(db, 'admin_users', cleanEmail));
+      if (!snap.exists() || snap.data()?.['hasAccess'] !== true) {
+        this.pendingOtp.delete(challengeId);
+        throw new Error('Access denied. Contact your administrator.');
+      }
+
+      const d = snap.data() as StoredAdminDoc;
+      this.pendingOtp.delete(challengeId);
+      await updateDoc(doc(db, 'admin_users', cleanEmail), {
+        lastLoginAt: new Date().toISOString(),
+      });
+      await this.logSecurityEvent(
+        'otp_verified',
+        d.email,
+        d.name,
+        'Email OTP verified; redirected to Update Password page'
+      );
+
+      const user: AdminUser = {
+        id: d.id || cleanEmail,
+        name: d.name,
+        email: d.email,
+        role: d.role,
+      };
+      this.saveSession({ user, otpResetPending: true });
+      return user;
+    } catch (err) {
+      throw mapFirestoreError(err, 'Invalid or expired OTP.');
     } finally {
       this.loading.endTask();
     }
   }
 
   logout(): void {
-    const hadSession = this.isLoggedIn();
     this.saveSession(null);
-    if (hadSession && !this.isKarmaTestEnv()) {
-      void signOut(getFirebaseAuth()).catch(() => {});
-    }
   }
 
   async listAccessUsers(): Promise<AdminAccessUser[]> {
     this.loading.startTask('Loading authorized users…');
     try {
+      await this.ensurePrimaryAdminExists();
       const db = getFirebaseDb();
       const snap = await getDocs(collection(db, 'admin_users'));
-      const list: AdminAccessUser[] = snap.docs.map((d) => {
-        const data = d.data();
+      const list: AdminAccessUser[] = snap.docs.map((docSnap) => {
+        const data = docSnap.data() as StoredAdminDoc;
         return {
-          id: d.id,
-          name: String(data['name'] || 'Admin'),
-          email: String(data['email'] || d.id),
-          role: String(data['role'] || 'Admin'),
-          hasAccess: Boolean(data['hasAccess']),
-          isPrimary: Boolean(data['isPrimary']),
-          createdAt: String(data['createdAt'] || ''),
-          lastLoginAt: (data['lastLoginAt'] as string | null) ?? null,
+          id: docSnap.id,
+          name: data.name || 'Admin',
+          email: data.email || docSnap.id,
+          role: data.role || 'Admin',
+          hasAccess: Boolean(data.hasAccess),
+          isPrimary: Boolean(data.isPrimary),
+          createdAt: data.createdAt || '',
+          lastLoginAt: data.lastLoginAt ?? null,
         };
       });
       return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'Failed to load admin users.');
+      throw mapFirestoreError(err, 'Failed to load admin users.');
     } finally {
       this.loading.endTask();
     }
@@ -393,41 +576,34 @@ export class AuthService {
         throw new Error('An admin user with this email already exists.');
       }
 
-      // Create credential in secondary Firebase App instance so current Super Admin stays signed in
-      const provAuth = getProvisionerAuth();
-      try {
-        await createUserWithEmailAndPassword(
-          provAuth,
-          cleanEmail,
-          payload.password
-        );
-      } catch (authErr) {
-        const code =
-          typeof authErr === 'object' && authErr !== null && 'code' in authErr
-            ? String((authErr as { code?: string }).code || '')
-            : '';
-        // If user previously existed in Firebase Auth, allow granting Firestore access cleanly
-        if (code !== 'auth/email-already-in-use') {
-          throw authErr;
-        }
-      } finally {
-        await signOut(provAuth).catch(() => {});
-      }
-
-      const created: AdminAccessUser = {
+      const salt = randomHex(16);
+      const passwordHash = await derivePbkdf2Hex(payload.password, salt);
+      const created: StoredAdminDoc = {
         id: cleanEmail,
         name: cleanName,
         email: cleanEmail,
         role: cleanRole,
         hasAccess: payload.hasAccess,
         isPrimary: false,
+        salt,
+        passwordHash,
         createdAt: new Date().toISOString(),
         lastLoginAt: null,
       };
       await setDoc(userRef, created);
-      return created;
+
+      return {
+        id: created.id,
+        name: created.name,
+        email: created.email,
+        role: created.role,
+        hasAccess: created.hasAccess,
+        isPrimary: created.isPrimary,
+        createdAt: created.createdAt,
+        lastLoginAt: created.lastLoginAt,
+      };
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'Failed to add authorized user.');
+      throw mapFirestoreError(err, 'Failed to add authorized user.');
     } finally {
       this.loading.endTask();
     }
@@ -442,44 +618,73 @@ export class AuthService {
       if (!snap.exists()) {
         throw new Error('User not found.');
       }
-      const d = snap.data();
-      if (d['isPrimary'] && d['hasAccess']) {
+      const d = snap.data() as StoredAdminDoc;
+      if (d.isPrimary && d.hasAccess) {
         throw new Error('Primary super-admin access cannot be revoked.');
       }
-      const nextAccess = !Boolean(d['hasAccess']);
+      const nextAccess = !Boolean(d.hasAccess);
       await updateDoc(ref, { hasAccess: nextAccess });
       return {
         id: snap.id,
-        name: String(d['name'] || 'Admin'),
-        email: String(d['email'] || snap.id),
-        role: String(d['role'] || 'Admin'),
+        name: d.name,
+        email: d.email,
+        role: d.role,
         hasAccess: nextAccess,
-        isPrimary: Boolean(d['isPrimary']),
-        createdAt: String(d['createdAt'] || ''),
-        lastLoginAt: (d['lastLoginAt'] as string | null) ?? null,
+        isPrimary: Boolean(d.isPrimary),
+        createdAt: d.createdAt,
+        lastLoginAt: d.lastLoginAt ?? null,
       };
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'Unable to update user access.');
+      throw mapFirestoreError(err, 'Unable to update user access.');
     } finally {
       this.loading.endTask();
     }
   }
 
-  async adminResetUserPassword(emailOrId: string): Promise<string> {
-    this.loading.startTask('Sending password reset link…');
+  async adminResetUserPassword(
+    id: string,
+    newPassword: string
+  ): Promise<AdminAccessUser> {
+    this.loading.startTask('Resetting user password…');
     try {
-      const cleanEmail = emailOrId.trim().toLowerCase();
-      await sendPasswordResetEmail(getFirebaseAuth(), cleanEmail);
+      const db = getFirebaseDb();
+      const ref = doc(db, 'admin_users', id.toLowerCase());
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        throw new Error('User not found.');
+      }
+      const d = snap.data() as StoredAdminDoc;
+      const newSalt = randomHex(16);
+      const newHash = await derivePbkdf2Hex(newPassword, newSalt);
+      const nowIso = new Date().toISOString();
+
+      await updateDoc(ref, {
+        salt: newSalt,
+        passwordHash: newHash,
+        passwordUpdatedAt: nowIso,
+      });
+
       const actor = this.currentAdmin()?.email || 'Super Admin';
       await this.logSecurityEvent(
         'admin_reset_password',
-        cleanEmail,
-        cleanEmail,
-        `Password reset email triggered by ${actor}`
+        d.email,
+        d.name,
+        `Password reset by ${actor}`
       );
-      return `Password reset email sent to ${cleanEmail}.`;
+
+      return {
+        id: snap.id,
+        name: d.name,
+        email: d.email,
+        role: d.role,
+        hasAccess: Boolean(d.hasAccess),
+        isPrimary: Boolean(d.isPrimary),
+        createdAt: d.createdAt,
+        lastLoginAt: d.lastLoginAt ?? null,
+        passwordUpdatedAt: nowIso,
+      };
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'Unable to send password reset email.');
+      throw mapFirestoreError(err, 'Unable to reset user password.');
     } finally {
       this.loading.endTask();
     }
@@ -496,7 +701,7 @@ export class AuthService {
       }
       await deleteDoc(ref);
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'Unable to remove user.');
+      throw mapFirestoreError(err, 'Unable to remove user.');
     } finally {
       this.loading.endTask();
     }

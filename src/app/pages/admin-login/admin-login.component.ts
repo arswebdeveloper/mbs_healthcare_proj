@@ -116,15 +116,19 @@ export class AdminLoginComponent implements OnDestroy {
     this.loading.set(true);
 
     try {
-      await this.auth.sendPasswordReset(this.email);
+      const challenge = await this.auth.requestForgotPasswordOtp(this.email);
+      this.challengeId.set(challenge.challengeId);
+      this.maskedEmail.set(challenge.maskedEmail);
+      this.otp = '';
+      this.mode.set('forgot-otp');
       this.infoMessage.set(
-        `Password reset email sent to ${this.email.trim().toLowerCase()}. Open the link in your inbox (or Spam folder) to set a new password, then return here to Sign In.`
+        `6-digit OTP sent to ${challenge.maskedEmail}. Please check your email inbox.`
       );
     } catch (err) {
       this.showErrorAutoDismiss(
         err instanceof Error
           ? err.message
-          : 'Unable to send password reset email.'
+          : 'Unable to send password reset OTP.'
       );
     } finally {
       this.loading.set(false);
@@ -132,6 +136,23 @@ export class AdminLoginComponent implements OnDestroy {
   }
 
   async onVerifyOtp(): Promise<void> {
-    this.switchMode('login');
+    if (!this.challengeId() || !this.email.trim() || !this.otp.trim()) return;
+    this.errorMessage.set('');
+    this.loading.set(true);
+
+    try {
+      await this.auth.verifyForgotPasswordOtp(
+        this.challengeId(),
+        this.email,
+        this.otp
+      );
+      await this.router.navigateByUrl('/admin/password?mode=otp-reset');
+    } catch (err) {
+      this.showErrorAutoDismiss(
+        err instanceof Error ? err.message : 'Invalid or expired OTP.'
+      );
+    } finally {
+      this.loading.set(false);
+    }
   }
 }
