@@ -1,0 +1,1318 @@
+[
+  {
+    "id": "prod-1",
+    "name": "Absorbent Gauze Cloth",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Piece",
+    "description": "Sterile absorbent cotton gauze cloth supplied as a 90 cm × 18 m length with folded edges. Highly absorbent and suitable for general dressing, orthopaedic and surgical use.",
+    "specs": [
+      {
+        "label": "Sterility",
+        "value": "Sterile"
+      },
+      {
+        "label": "Size",
+        "value": "90 cm × 18 mtr"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Pack Size",
+        "value": "Single"
+      },
+      {
+        "label": "Edges",
+        "value": "Folded"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "No"
+      },
+      {
+        "label": "Usage Area",
+        "value": "General Dressing, Orthopaedic, Surgical"
+      },
+      {
+        "label": "Packaging",
+        "value": "Pouch"
+      },
+      {
+        "label": "Min. Order",
+        "value": "100 Piece"
+      }
+    ],
+    "features": [
+      "Made from absorbent gauze Sch F-II",
+      "Individually packed in pouch",
+      "To be sterilized by hospital"
+    ],
+    "images": [
+      "assets/images/products/cloth.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-31",
+    "name": "Sterile Gauze Swab – Theatre Gauze (10 cm × 10 cm × 8 Ply × 5 Pcs)",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Gauzerex Sterile Gauze Swab (Theatre Gauze) made from 100% pure cotton absorbent gauze Sch F-II, size 10 cm × 10 cm × 8 ply × 5 pcs per pack. Soft, lint-free and highly absorbent for wound dressing, surgical use and general care.",
+    "specs": [
+      {
+        "label": "Brand",
+        "value": "MBS Healthcare · Gauzerex"
+      },
+      {
+        "label": "Size",
+        "value": "10 cm × 10 cm"
+      },
+      {
+        "label": "Ply",
+        "value": "8 ply"
+      },
+      {
+        "label": "Pack Size",
+        "value": "5 pcs per pack"
+      },
+      {
+        "label": "Material",
+        "value": "100% Pure Cotton (Absorbent Gauze Sch F-II)"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile Packed (To be sterilized by hospital)"
+      },
+      {
+        "label": "Finish",
+        "value": "Soft & Lint Free, High Absorbency"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Wound Dressing, Surgical Use, General Care"
+      },
+      {
+        "label": "Mfg. Lic. No.",
+        "value": "MFG/MD/2025/000201"
+      }
+    ],
+    "features": [
+      "100% Pure Cotton absorbent gauze Sch F-II",
+      "High absorbency, soft and lint-free finish",
+      "Hospital grade, hygienic and safe sterile pouch packing",
+      "Ideal for wound dressing, surgical use and general care"
+    ],
+    "images": [
+      "assets/images/products/gauze-swab-5pcs.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-19T05:53:56.774Z"
+  },
+  {
+    "id": "prod-2",
+    "name": "Theatre Gauze 100 Pieces/Pack",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Theatre gauze for wound care in surgical settings – 10 cm × 10 cm × 8 ply swabs, providing optimal coverage and protection with excellent absorbency and non-adherence.",
+    "specs": [
+      {
+        "label": "Form",
+        "value": "Swab"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Weave Type",
+        "value": "Plain"
+      },
+      {
+        "label": "Ply",
+        "value": "8 ply"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "No"
+      },
+      {
+        "label": "Edges",
+        "value": "Folded"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Bandaging, Surgical, General Dressing"
+      },
+      {
+        "label": "Packaging",
+        "value": "Pouch"
+      },
+      {
+        "label": "Min. Order",
+        "value": "100 Pack"
+      }
+    ],
+    "features": [
+      "Superior absorbency – keeps wound clean and dry",
+      "Durable multi-layer 8 ply construction",
+      "Non-adherent – does not stick to the wound",
+      "Precise 10 cm × 10 cm size for consistent coverage",
+      "Hygienic, individually wrapped packs"
+    ],
+    "images": [
+      "assets/images/products/theatre.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-3",
+    "name": "Theatre Gauze – All Sizes",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "High-quality theatre gauze made from absorbent cotton, designed for surgical procedures, wound dressing and operation theatres. Soft, highly absorbent and skin-friendly. Suitable for hospitals, clinics and healthcare facilities.",
+    "specs": [
+      {
+        "label": "Form",
+        "value": "Swab"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Ply",
+        "value": "12 ply"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "No"
+      },
+      {
+        "label": "Edges",
+        "value": "Folded"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Surgical, General Dressing"
+      },
+      {
+        "label": "Sizes",
+        "value": "All sizes available"
+      }
+    ],
+    "features": [
+      "Soft and skin-friendly",
+      "Effective fluid absorption and wound protection",
+      "Custom sizes on request"
+    ],
+    "images": [
+      "assets/images/products/stack.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-4",
+    "name": "Gauze Swab 10 cm × 10 cm × 8 Ply",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Cotton gauze swabs, 10 cm × 10 cm, 8 ply, packed 10 pieces per pack – soft, absorbent and lint-free for wound cleaning and dressing. Also available as premium sterile swabs, 7.5 cm × 7.5 cm, Type 17.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "10 cm × 10 cm"
+      },
+      {
+        "label": "Ply",
+        "value": "8 ply"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Pack Size",
+        "value": "10 pcs"
+      }
+    ],
+    "features": [
+      "Soft, highly absorbent and lint-free",
+      "Premium sterile variant: 7.5 cm × 7.5 cm, Type 17, 12 ply, 15 pcs per pack",
+      "Custom sizes and ply on request"
+    ],
+    "images": [
+      "assets/images/products/sw1.jpg",
+      "assets/images/products/sw2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-5",
+    "name": "Gauze Than 90 cm × 18 mtr",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Gauze than of 90 cm × 18 metre made from premium grade cotton – soft, highly absorbent and supplied with folded edges. Suitable for general dressing, surgical and dental use.",
+    "specs": [
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Size",
+        "value": "90 cm × 18 mtr"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Net Weight",
+        "value": "400 GM"
+      },
+      {
+        "label": "Pack Size",
+        "value": "Single"
+      },
+      {
+        "label": "Edges",
+        "value": "Folded"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "No"
+      },
+      {
+        "label": "Usage Area",
+        "value": "General Dressing, Surgical, Dental"
+      },
+      {
+        "label": "Packaging",
+        "value": "Pouch"
+      },
+      {
+        "label": "Min. Order",
+        "value": "100 Pack"
+      }
+    ],
+    "features": [
+      "Ideal for hospitals and bulk buyers",
+      "Sample of the full length available"
+    ],
+    "images": [
+      "assets/images/products/than.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-6",
+    "name": "Ribbon Gauze",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Premium-quality ribbon gauze made from soft, absorbent cotton fabric, designed for wound packing, dressing and surgical applications. Offers excellent absorbency, flexibility and comfort, helping maintain a clean wound environment.",
+    "specs": [
+      {
+        "label": "Width",
+        "value": "5 cm"
+      },
+      {
+        "label": "Length",
+        "value": "2 m"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "No"
+      },
+      {
+        "label": "Pack Size",
+        "value": "1 roll"
+      },
+      {
+        "label": "Packaging",
+        "value": "Roll Pack"
+      }
+    ],
+    "features": [
+      "Soft, flexible and absorbent",
+      "Supports effective wound care"
+    ],
+    "images": [
+      "assets/images/products/ribbon.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-7",
+    "name": "X Ray Gauze",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Gauze with a radio-opaque marker line so it can be detected on X-ray – used in surgical procedures for safe swab counting.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Cotton with radio-opaque marker"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "Yes"
+      },
+      {
+        "label": "Sizes / Ply",
+        "value": "On request"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Surgical"
+      }
+    ],
+    "features": [
+      "Available in custom sizes and ply"
+    ],
+    "images": [
+      "assets/images/products/radio.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-8",
+    "name": "Radio Opaque Gauze 10 × 10 × 12 Ply (5 Piece/Pack)",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Gauzrex radio opaque gauze with X-ray thread – 10 cm × 10 cm, 12 ply, 5 pieces per pack. Made from absorbent gauze, individually packed for single use, with the X-ray detectable thread helping safe swab counting in surgery.",
+    "specs": [
+      {
+        "label": "Brand",
+        "value": "Gauzrex"
+      },
+      {
+        "label": "Size",
+        "value": "10 cm × 10 cm"
+      },
+      {
+        "label": "Ply",
+        "value": "12 ply"
+      },
+      {
+        "label": "Pack Size",
+        "value": "5 pcs"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "Yes – with X-ray thread"
+      },
+      {
+        "label": "Material",
+        "value": "Absorbent gauze"
+      },
+      {
+        "label": "Sterilization",
+        "value": "To be sterilized by hospital"
+      },
+      {
+        "label": "Pack Marking",
+        "value": "ISO 13485 certified, CE"
+      },
+      {
+        "label": "Use",
+        "value": "Single use only"
+      }
+    ],
+    "features": [
+      "X-ray thread for detection on imaging",
+      "Single-use pouch pack – store in a cool, dry place",
+      "Batch, MFG, EXP and MRP printed on pack"
+    ],
+    "images": [
+      "assets/images/products/radio2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-9",
+    "name": "Sterile Gauze Pads",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Sterile gauze pads made from 100% cotton – highly absorbent, soft and skin friendly. Supplied individually packed; sterile unless the package is opened or damaged.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "10 cm × 10 cm"
+      },
+      {
+        "label": "Ply",
+        "value": "8 ply"
+      },
+      {
+        "label": "Material",
+        "value": "100% Cotton"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile"
+      },
+      {
+        "label": "Pack Size",
+        "value": "1 pad"
+      }
+    ],
+    "features": [
+      "Highly absorbent",
+      "Soft and skin friendly",
+      "Custom sizes available on request"
+    ],
+    "images": [
+      "assets/images/products/pads.jpg"
+    ],
+    "inStock": false,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-10",
+    "name": "RO Ribbon Gauze",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "RO ribbon gauze supplied in soft rolls for wound packing and general dressing, available in bulk.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Form",
+        "value": "Roll"
+      },
+      {
+        "label": "Widths / Lengths",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Bulk supply available"
+    ],
+    "images": [
+      "assets/images/products/roribbon.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-11",
+    "name": "Absorbent Cotton Ribbon Gauze",
+    "category": "Medical Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Absorbent cotton ribbon gauze in sterile E.T.O. packs of 1 roll, size 2.5 cm × 3 metres (1 inch). Also available in master packs of 100 rolls.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "2.5 cm × 3 Meters (1 inch)"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile (E.T.O.)"
+      },
+      {
+        "label": "Material",
+        "value": "Absorbent cotton"
+      },
+      {
+        "label": "Pack Size",
+        "value": "1 roll"
+      },
+      {
+        "label": "Master Pack",
+        "value": "100 rolls"
+      }
+    ],
+    "features": [
+      "Individually sealed sterile packs",
+      "Master pack of 100 for bulk orders"
+    ],
+    "images": [
+      "assets/images/products/cotribbon.jpg",
+      "assets/images/products/ribbon2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-12",
+    "name": "Roller Bandage",
+    "category": "Bandages & Pads",
+    "price": null,
+    "unit": "Piece",
+    "description": "Roller bandage made from absorbent gauze Sch F-II. Individually packed in sterilization-grade pouches, to be sterilized by hospital.",
+    "specs": [
+      {
+        "label": "Sizes",
+        "value": "4\" × 3 mtr × 1 pc  |  6\" × 3 mtr × 1 pc"
+      },
+      {
+        "label": "Material",
+        "value": "Absorbent gauze Sch F-II"
+      },
+      {
+        "label": "Sterilization",
+        "value": "EO / Steam compatible pack"
+      },
+      {
+        "label": "Packaging",
+        "value": "Individual pouch"
+      }
+    ],
+    "features": [
+      "Pouch marked for EO and Steam sterilization",
+      "Batch, MFG and EXP printed on pack"
+    ],
+    "images": [
+      "assets/images/products/roller.jpg",
+      "assets/images/products/ashni.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-13",
+    "name": "Cotton Roller Bandage",
+    "category": "Surgical Dressing",
+    "price": null,
+    "unit": "Roll",
+    "description": "Cotton roller bandage used to apply pressure to control bleeding, absorb drainage and secure dressings, giving soft, even padding over the injury. Disposable and available in various sizes.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Cotton"
+      },
+      {
+        "label": "Width",
+        "value": "10 cm"
+      },
+      {
+        "label": "Length",
+        "value": "3 m"
+      },
+      {
+        "label": "Bandage Size",
+        "value": "4 Inch"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Weave Type",
+        "value": "Knitted"
+      },
+      {
+        "label": "Edge Finish",
+        "value": "Cut Edge"
+      },
+      {
+        "label": "Color",
+        "value": "White"
+      },
+      {
+        "label": "Packaging",
+        "value": "Bulk Pack"
+      },
+      {
+        "label": "Country of Origin",
+        "value": "Made in India"
+      },
+      {
+        "label": "Min. Order",
+        "value": "100 Roll"
+      }
+    ],
+    "features": [
+      "Provides pressure to help control bleeding",
+      "Absorbs drainage and secures dressings",
+      "Disposable – available in various sizes"
+    ],
+    "images": [
+      "assets/images/products/cotroller1.jpg",
+      "assets/images/products/cotroller2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-14",
+    "name": "Surgical Dressing Pad",
+    "category": "Surgical Dressing",
+    "price": null,
+    "unit": "Pack",
+    "description": "Combined surgical dressing pad of absorbent cotton and gauze with a non-adherent layer, individually packed, sterile and for single use.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "10 cm × 10 cm (4\" × 4\")"
+      },
+      {
+        "label": "Type",
+        "value": "Combine dressing pad – absorbent cotton & gauze, non-adherent"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile (EO)"
+      },
+      {
+        "label": "Pack Size",
+        "value": "1 pad"
+      },
+      {
+        "label": "Use",
+        "value": "Single use only"
+      }
+    ],
+    "features": [
+      "Non-adherent – gentle on the wound",
+      "Absorbent cotton and gauze construction"
+    ],
+    "images": [
+      "assets/images/products/sdp.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-15",
+    "name": "Gamjee Roll 15 cm × 3 Meter",
+    "category": "Bandages & Pads",
+    "price": null,
+    "unit": "Roll",
+    "description": "Gamjee roll in 15 cm width, made from absorbent gauze and supplied as an individual roll pack. Suited to orthopaedic padding, wound dressing, post-operative and burn dressing. MBS Healthcare is a quality-focused company serving clients with high-standard surgical and healthcare products.",
+    "specs": [
+      {
+        "label": "Roll Size",
+        "value": "15 cm × 3 m"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Gamjee Type",
+        "value": "Adhesive Edge"
+      },
+      {
+        "label": "Application",
+        "value": "Orthopaedic Padding, Wound Dressing, Post Operative, Burn Dressing"
+      },
+      {
+        "label": "Packaging",
+        "value": "Individual Roll Pack"
+      },
+      {
+        "label": "Gauze Width",
+        "value": "15 cm"
+      },
+      {
+        "label": "Color",
+        "value": "White"
+      },
+      {
+        "label": "Country of Origin",
+        "value": "Made in India"
+      },
+      {
+        "label": "Min. Order",
+        "value": "100 Roll"
+      }
+    ],
+    "features": [
+      "Made from absorbent gauze Sch F-II",
+      "Easy to cut to required length",
+      "Batch, MFG and EXP printed on pack"
+    ],
+    "images": [
+      "assets/images/products/gamjee.jpg",
+      "assets/images/products/gbox.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-16",
+    "name": "Gamjee Pad",
+    "category": "Bandages & Pads",
+    "price": null,
+    "unit": "Pack",
+    "description": "Ready-to-use absorbent pads for wound care, post-operative dressing and general hospital use.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Absorbent cotton + gauze"
+      },
+      {
+        "label": "Sizes",
+        "value": "On request"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Wound care, post-operative"
+      }
+    ],
+    "features": [
+      "Ready-to-use",
+      "Custom sizes available"
+    ],
+    "images": [
+      "assets/images/products/pad.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-17",
+    "name": "Absorbent Cotton Roll",
+    "category": "Cotton Products",
+    "price": null,
+    "unit": "Pack",
+    "description": "Absorbent cotton wool roll for cleaning, padding and general hospital use – soft, highly absorbent and supplied in bulk rolls.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Absorbent cotton wool"
+      },
+      {
+        "label": "Form",
+        "value": "Roll"
+      },
+      {
+        "label": "Weights / Sizes",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Soft and highly absorbent",
+      "Bulk supply available"
+    ],
+    "images": [
+      "assets/images/products/cotroll.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-18",
+    "name": "Soft Roll Surgical Cotton",
+    "category": "Cotton Products",
+    "price": null,
+    "unit": "Pack",
+    "description": "Soft surgical cotton roll used as padding under bandages and plaster, providing comfort and cushioning for orthopaedic and post-operative care.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Surgical cotton"
+      },
+      {
+        "label": "Form",
+        "value": "Soft roll"
+      },
+      {
+        "label": "Application",
+        "value": "Orthopaedic padding"
+      },
+      {
+        "label": "Sizes",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Soft, even cushioning",
+      "Custom sizes on request"
+    ],
+    "images": [
+      "assets/images/products/softroll.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-19",
+    "name": "Absorbent Cotton Balls",
+    "category": "Cotton Products",
+    "price": null,
+    "unit": "Pack",
+    "description": "Absorbent cotton balls packed in sealed pouches marked for EO and Steam sterilization – for cleaning, swabbing and general wound care.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Absorbent cotton"
+      },
+      {
+        "label": "Form",
+        "value": "Balls"
+      },
+      {
+        "label": "Packaging",
+        "value": "Sealed pouch"
+      },
+      {
+        "label": "Quantity / Size",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Hygienically pouched",
+      "Soft and highly absorbent"
+    ],
+    "images": [
+      "assets/images/products/balls.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-20",
+    "name": "Abdominal Mops",
+    "category": "Mops & Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Abdominal mop sponge, 30 cm × 30 cm, 8 ply. Made from 100% cotton – soft, highly absorbent and gentle on skin, sterilized and packed hygienically for abdominal and major surgical procedures.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "30 cm × 30 cm"
+      },
+      {
+        "label": "Ply",
+        "value": "8 ply"
+      },
+      {
+        "label": "Material",
+        "value": "100% Cotton"
+      },
+      {
+        "label": "Packaging",
+        "value": "Individually packed"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Abdominal surgery"
+      }
+    ],
+    "features": [
+      "High absorbency keeps the wound clean and protected",
+      "Soft and gentle – reduces irritation",
+      "Lightweight and comfortable"
+    ],
+    "images": [
+      "assets/images/products/mop.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-21",
+    "name": "Sterile Mopping Pad (X-ray Detectable) 25 × 40 cm × 8 Ply",
+    "category": "Mops & Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Gauzerex X-ray detectable sterile mopping pad B.P., size 25 cm × 40 cm × 8 ply × 1 pc., EO sterilized and individually sealed. Manufactured by MBS Healthcare (ISO 13485:2016 certified, CE marked, MD-5 Class A & B).",
+    "specs": [
+      {
+        "label": "Brand",
+        "value": "Gauzerex (MBS Healthcare)"
+      },
+      {
+        "label": "Size",
+        "value": "25 cm × 40 cm × 8 ply × 1 pc."
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile (EO) – Microtrol Sterilisation Services"
+      },
+      {
+        "label": "X-Ray Detectable",
+        "value": "Yes (Sterile B.P.)"
+      },
+      {
+        "label": "Certification",
+        "value": "ISO 13485:2016 Certified, CE"
+      },
+      {
+        "label": "Classification",
+        "value": "MD-5 (Class A & B)"
+      },
+      {
+        "label": "Mfg. Lic. No.",
+        "value": "MFG/MD/2025/000201 · Lic: 28-KD/159"
+      },
+      {
+        "label": "Use",
+        "value": "Single use only – Do not use if package is opened/damaged"
+      }
+    ],
+    "features": [
+      "EO Sterilized & individually sealed sterile pouch",
+      "X-ray detectable sterile B.P. mopping pad",
+      "Batch No., MFG, EXP & MRP printed on back side",
+      "Store in a cool dry place and inspect prior to use"
+    ],
+    "images": [
+      "assets/images/products/mpad-pouch.jpg",
+      "assets/images/products/mpad.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-19T05:53:56.783Z"
+  },
+  {
+    "id": "prod-22",
+    "name": "Pledget",
+    "category": "Mops & Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "High-quality surgical pledgets made from soft, absorbent cotton material, designed for use in surgical procedures to absorb fluids, control bleeding and protect delicate tissues. Manufactured for excellent absorbency, softness and reliability in operating room applications.",
+    "specs": [
+      {
+        "label": "Pad Type",
+        "value": "Absorbent Pad"
+      },
+      {
+        "label": "Sterility",
+        "value": "Non Sterile"
+      },
+      {
+        "label": "Material",
+        "value": "Gauze"
+      },
+      {
+        "label": "Pack Size",
+        "value": "5 pieces"
+      },
+      {
+        "label": "Color",
+        "value": "White"
+      }
+    ],
+    "features": [
+      "Absorbs fluids and helps control bleeding",
+      "Soft and reliable in operating room use"
+    ],
+    "images": [
+      "assets/images/products/pledget.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-23",
+    "name": "Sterile Peanut Dissector Sponges",
+    "category": "Mops & Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Sterile peanut dissector sponges – small, tightly wound absorbent cotton pieces used for blunt dissection and swabbing in surgical procedures.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Absorbent cotton"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile"
+      },
+      {
+        "label": "Packaging",
+        "value": "Sealed bag"
+      },
+      {
+        "label": "Quantity / Size",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Soft and absorbent",
+      "Custom quantity on request"
+    ],
+    "images": [
+      "assets/images/products/peanut.jpg"
+    ],
+    "inStock": false,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-24",
+    "name": "Ward Gauze",
+    "category": "Mops & Gauze",
+    "price": null,
+    "unit": "Pack",
+    "description": "Ward gauze made from absorbent gauze Sch F-II, size 20 cm × 20 cm, supplied in packs of 5 pieces. Soft, absorbent and economical for high-volume ward dressing. To be sterilized by hospital.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "20 cm × 20 cm × 5 pcs"
+      },
+      {
+        "label": "Material",
+        "value": "Absorbent gauze Sch F-II"
+      },
+      {
+        "label": "Sterilization",
+        "value": "To be sterilized by hospital (EO / Steam indicators on pack)"
+      },
+      {
+        "label": "Pack Marking",
+        "value": "ISO 13485:2016, CE"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Ward dressing"
+      },
+      {
+        "label": "Packaging",
+        "value": "Pouch pack"
+      }
+    ],
+    "features": [
+      "Soft and absorbent",
+      "Economical for high-volume use",
+      "Batch, MFG and EXP printed on pack"
+    ],
+    "images": [
+      "assets/images/products/ward.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-25",
+    "name": "Plain Sheet",
+    "category": "Surgical Sheets",
+    "price": null,
+    "unit": "Pack",
+    "description": "Sterile plain sheet, 120 cm × 210 cm, individually packed in an ETO-sterilized pouch for maximum hygiene. Soft, gentle and highly absorbent, made from premium quality material.",
+    "specs": [
+      {
+        "label": "Size",
+        "value": "120 cm × 210 cm × 1 pc"
+      },
+      {
+        "label": "Sterility",
+        "value": "Sterile (ETO)"
+      },
+      {
+        "label": "Packaging",
+        "value": "Individual sterile pouch"
+      },
+      {
+        "label": "Pack Marking",
+        "value": "ISO 13485:2016, CE"
+      },
+      {
+        "label": "Usage Area",
+        "value": "Hospitals, clinics"
+      }
+    ],
+    "features": [
+      "Sterile and safe – individually packed",
+      "Soft, gentle and highly absorbent",
+      "Do not use if package has been opened"
+    ],
+    "images": [
+      "assets/images/products/sh1.jpg",
+      "assets/images/products/sh2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-26",
+    "name": "SMS Wrapping Sheets",
+    "category": "Surgical Sheets",
+    "price": null,
+    "unit": "Pack",
+    "description": "SMS (spunbond-meltblown-spunbond) wrapping sheets for sterilization of surgical instrument sets – single use, medical grade. Available in different sizes and GSM.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "SMS non-woven"
+      },
+      {
+        "label": "Use",
+        "value": "Single use, medical grade"
+      },
+      {
+        "label": "Application",
+        "value": "Sterilization wrap"
+      },
+      {
+        "label": "Sizes / GSM",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Suitable for sterilization of instrument sets",
+      "Custom sizes on request"
+    ],
+    "images": [
+      "assets/images/products/sms.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-27",
+    "name": "Plain Bed Sheets",
+    "category": "Surgical Sheets",
+    "price": null,
+    "unit": "Piece",
+    "description": "Plain bed sheets individually packed in a sealed pouch for hospital, clinic and nursing home use.",
+    "specs": [
+      {
+        "label": "Type",
+        "value": "Plain bed sheet"
+      },
+      {
+        "label": "Packaging",
+        "value": "Individual sealed pouch"
+      },
+      {
+        "label": "Sizes",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Hygienically packed",
+      "Custom sizes on request"
+    ],
+    "images": [
+      "assets/images/products/bed.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-28",
+    "name": "Disposable Bouffant Cap",
+    "category": "Disposables",
+    "price": null,
+    "unit": "Pack",
+    "description": "High-quality disposable bouffant cap made from lightweight, breathable non-woven fabric to ensure hygiene and prevent hair contamination in sterile environments. Soft elastic band for a secure, comfortable fit, ideal for extended wear.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Non Woven"
+      },
+      {
+        "label": "Closure Type",
+        "value": "Single Use"
+      },
+      {
+        "label": "Packaging Size",
+        "value": "100 pieces"
+      }
+    ],
+    "features": [
+      "Lightweight and breathable",
+      "Soft elastic band for comfortable fit"
+    ],
+    "images": [
+      "assets/images/products/cap.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-29",
+    "name": "Blue Plastic Apron",
+    "category": "Disposables",
+    "price": null,
+    "unit": "Piece",
+    "description": "Blue plastic apron that protects clothing from fluids and splashes in hospitals, laboratories and clinics. Easy to wear and wipe clean.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Plastic"
+      },
+      {
+        "label": "Color",
+        "value": "Blue"
+      },
+      {
+        "label": "Sizes",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Protects against fluids and splashes",
+      "Lightweight and easy to wear"
+    ],
+    "images": [
+      "assets/images/products/apron1.jpg",
+      "assets/images/products/apron2.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "prod-30",
+    "name": "Latex Surgical Gloves",
+    "category": "Disposables",
+    "price": null,
+    "unit": "Pack",
+    "description": "Latex surgical gloves for surgical and examination use, with a comfortable fit and good tactile sensitivity.",
+    "specs": [
+      {
+        "label": "Material",
+        "value": "Latex"
+      },
+      {
+        "label": "Color",
+        "value": "White / Natural"
+      },
+      {
+        "label": "Sizes",
+        "value": "On request"
+      },
+      {
+        "label": "Packaging",
+        "value": "On request"
+      }
+    ],
+    "features": [
+      "Comfortable fit",
+      "Available in multiple sizes"
+    ],
+    "images": [
+      "assets/images/products/gloves.jpg"
+    ],
+    "inStock": true,
+    "updatedAt": "2026-12-01T10:00:00.000Z"
+  }
+]

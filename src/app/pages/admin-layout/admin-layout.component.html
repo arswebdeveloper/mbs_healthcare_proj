@@ -1,0 +1,115 @@
+<div class="admin-shell">
+  @if (sidebarOpen()) {
+    <div class="sb-backdrop" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <aside class="sidebar" [class.open]="sidebarOpen()">
+    <div class="sb-brand">
+      <img src="assets/images/logo.jpg" alt="MBS Healthcare" />
+      <div>
+        <strong>MBS Healthcare</strong>
+        <small>Admin Console</small>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <a
+        routerLink="/admin/dashboard"
+        routerLinkActive="active"
+        (click)="sidebarOpen.set(false)"
+      >
+        <span>📊</span>
+        <span>Monthly Dashboard</span>
+      </a>
+      <a
+        routerLink="/admin/products"
+        routerLinkActive="active"
+        (click)="sidebarOpen.set(false)"
+      >
+        <span>📦</span>
+        <span>Products &amp; Stock</span>
+        <span class="nav-pill">{{ products.products().length }}</span>
+      </a>
+      <a
+        routerLink="/admin/mails"
+        routerLinkActive="active"
+        (click)="sidebarOpen.set(false)"
+      >
+        <span>✉️</span>
+        <span>Enquiry Mails</span>
+        @if (analytics.newMailsCount() > 0) {
+          <span class="nav-pill alert">{{ analytics.newMailsCount() }}</span>
+        }
+      </a>
+      <a
+        routerLink="/admin/users"
+        routerLinkActive="active"
+        (click)="sidebarOpen.set(false)"
+      >
+        <span>🛡️</span>
+        <span>Users &amp; Access</span>
+      </a>
+      <a
+        routerLink="/admin/password"
+        routerLinkActive="active"
+        (click)="sidebarOpen.set(false)"
+      >
+        <span>🔑</span>
+        <span>Change Password</span>
+      </a>
+    </nav>
+
+    <div class="sb-footer">
+      <a routerLink="/" class="site-link">🌐 View Public Website ↗</a>
+      <div class="admin-user">
+        <div class="admin-user-meta">
+          <b>{{ auth.currentAdmin()?.name }}</b>
+          <small>{{ auth.currentAdmin()?.email }}</small>
+        </div>
+        <button type="button" class="logout-btn" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button
+        type="button"
+        class="menu-btn"
+        (click)="sidebarOpen.set(!sidebarOpen())"
+        aria-label="Toggle admin sidebar"
+      >
+        ☰
+      </button>
+      <div class="topbar-title">
+        <strong>MBS Healthcare Administration</strong>
+        <span class="stock-summary">
+          <span class="stk-item"><span class="dot in"></span> {{ products.inStockCount() }} In Stock</span>
+          <span class="stk-sep">·</span>
+          <span class="stk-item"><span class="dot out"></span> {{ products.outOfStockCount() }} Out of Stock</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="theme-btn"
+          (click)="themeService.toggleTheme()"
+          [attr.aria-label]="'Switch to ' + (themeService.theme() === 'dark' ? 'light' : 'dark') + ' theme'"
+          title="Toggle Light / Dark Theme"
+        >
+          {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
+        </button>
+        <a routerLink="/" class="btn o2 sm-btn">Public Site</a>
+        <button type="button" class="btn sm-btn" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

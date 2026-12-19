@@ -1,0 +1,186 @@
+<div class="login-shell">
+  <div class="glass-orb orb-1" aria-hidden="true"></div>
+  <div class="glass-orb orb-2" aria-hidden="true"></div>
+  <div class="glass-orb orb-3" aria-hidden="true"></div>
+
+  <div class="login-card glass-panel fade-enter">
+    <div class="login-brand">
+      <div class="brand-logo-wrap">
+        <img src="assets/images/logo.jpg" alt="MBS Healthcare" />
+      </div>
+      <div>
+        <span class="eyebrow">Administrator Module</span>
+        <h1>MBS Healthcare Admin</h1>
+      </div>
+    </div>
+
+    @if (mode() === 'login') {
+      <form (ngSubmit)="onLogin()" #lf="ngForm" class="login-form" autocomplete="off">
+        @if (resetBanner()) {
+          <div class="ok-glass-box" role="status">{{ resetBanner() }}</div>
+        }
+        <label class="field">
+          <span>Email ID</span>
+          <input
+            type="email"
+            name="loginEmail"
+            [(ngModel)]="email"
+            placeholder="Enter your valid email"
+            required
+            autocomplete="off"
+          />
+        </label>
+
+        <div class="field">
+          <div class="label-row">
+            <span>Password</span>
+            <button
+              type="button"
+              class="forgot-link"
+              (click)="switchMode('forgot-email')"
+            >
+              Forgot Password?
+            </button>
+          </div>
+          <div class="pw-wrap">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              name="loginPassword"
+              [(ngModel)]="password"
+              placeholder="••••••••••"
+              required
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="pw-toggle"
+              (click)="showPassword.set(!showPassword())"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="err-box" role="alert">{{ errorMessage() }}</div>
+        }
+
+        <button
+          type="submit"
+          class="btn submit-btn"
+          [disabled]="loading() || !lf.valid"
+        >
+          @if (loading()) {
+            <span class="btn-spinner"></span>
+            <span>Signing In…</span>
+          } @else {
+            <span>Sign In to Admin Portal</span>
+          }
+        </button>
+      </form>
+    } @else if (mode() === 'forgot-email') {
+      <form (ngSubmit)="onRequestOtp()" #ff="ngForm" class="login-form" autocomplete="off">
+        <p class="step-desc">
+          Enter your registered Email ID to receive a 6-digit password reset OTP.
+        </p>
+
+        <label class="field">
+          <span>Email ID</span>
+          <input
+            type="email"
+            name="forgotEmail"
+            [(ngModel)]="email"
+            placeholder="Enter your valid email"
+            required
+            autocomplete="off"
+          />
+        </label>
+
+        @if (errorMessage()) {
+          <div class="err-box" role="alert">{{ errorMessage() }}</div>
+        }
+
+        <button
+          type="submit"
+          class="btn submit-btn"
+          [disabled]="loading() || !ff.valid"
+        >
+          @if (loading()) {
+            <span class="btn-spinner"></span>
+            <span>Sending 6-Digit OTP…</span>
+          } @else {
+            <span>Send 6-Digit OTP to Email</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="ghost-link"
+          (click)="switchMode('login')"
+        >
+          ← Back to Sign In
+        </button>
+      </form>
+    } @else {
+      <form (ngSubmit)="onVerifyOtp()" #of="ngForm" class="login-form" autocomplete="off">
+        @if (infoMessage()) {
+          <div class="ok-glass-box" role="status">{{ infoMessage() }}</div>
+        }
+
+        <label class="field">
+          <span>6-Digit Email OTP</span>
+          <input
+            type="text"
+            name="otpCode"
+            [(ngModel)]="otp"
+            placeholder="Enter 6-digit OTP"
+            inputmode="numeric"
+            maxlength="6"
+            minlength="6"
+            required
+            class="otp-input"
+          />
+        </label>
+
+        @if (errorMessage()) {
+          <div class="err-box" role="alert">{{ errorMessage() }}</div>
+        }
+
+        <button
+          type="submit"
+          class="btn submit-btn"
+          [disabled]="loading() || !of.valid"
+        >
+          @if (loading()) {
+            <span class="btn-spinner"></span>
+            <span>Verifying OTP…</span>
+          } @else {
+            <span>Verify OTP &amp; Update Password</span>
+          }
+        </button>
+
+        <div class="otp-actions">
+          <button
+            type="button"
+            class="ghost-link"
+            [disabled]="loading()"
+            (click)="onRequestOtp()"
+          >
+            Resend OTP
+          </button>
+          <button
+            type="button"
+            class="ghost-link"
+            (click)="switchMode('login')"
+          >
+            ← Back to Sign In
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="back-row">
+      <a routerLink="/">← Back to MBS Healthcare Website</a>
+    </div>
+  </div>
+</div>

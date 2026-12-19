@@ -1,0 +1,284 @@
+<div class="dash-page fade-enter">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Monthly Analytics Dashboard</div>
+      <h1>Visitors, Interests &amp; Enquiry Mails</h1>
+      <p>
+        Live monthly tracking of site visitors, product interests, and incoming
+        customer mails. Submitting an enquiry or viewing products on the public
+        site updates the current month automatically.
+      </p>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/admin/products" class="btn">Manage Products</a>
+      <a routerLink="/admin/mails" class="btn o2">View Mail Inbox</a>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  @if (analytics.isLoading()) {
+    <div class="kpi-grid">
+      <div class="skeleton sk-kpi"></div>
+      <div class="skeleton sk-kpi"></div>
+      <div class="skeleton sk-kpi"></div>
+      <div class="skeleton sk-kpi"></div>
+    </div>
+  } @else {
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">This Month Mails</span>
+        <span class="kpi-ico mail">✉️</span>
+      </div>
+      <div class="kpi-val">
+        {{ analytics.currentMonthMetric().mailsCount }}
+      </div>
+      <div class="kpi-sub">
+        All-time 12M total: <b>{{ analytics.totalMails() }}</b> mails ·
+        <span class="badge-new">{{ analytics.newMailsCount() }} New</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">This Month Visitors</span>
+        <span class="kpi-ico vis">👥</span>
+      </div>
+      <div class="kpi-val">
+        {{ analytics.currentMonthMetric().visitorsCount | number }}
+      </div>
+      <div class="kpi-sub">
+        All-time 12M total: <b>{{ analytics.totalVisitors() | number }}</b> visits
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">This Month Interests</span>
+        <span class="kpi-ico int">⭐</span>
+      </div>
+      <div class="kpi-val">
+        {{ analytics.currentMonthMetric().interestsCount | number }}
+      </div>
+      <div class="kpi-sub">
+        Interest Rate: <b>{{ currentConversionRate() }}%</b> of visitors
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Catalog Stock Status</span>
+        <span class="kpi-ico stk">📦</span>
+      </div>
+      <div class="kpi-val">
+        {{ products.inStockCount() }} / {{ products.products().length }}
+      </div>
+      <div class="kpi-sub">
+        <span class="in-txt">{{ products.inStockCount() }} In Stock</span> ·
+        <span class="out-txt">{{ products.outOfStockCount() }} Out of Stock</span>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Monthly Interactive Chart -->
+  <section class="panel-card">
+    <div class="chart-header">
+      <div>
+        <h2>Monthly Traffic, Visitor Interests &amp; Incoming Mails</h2>
+        <p class="muted">
+          Hover any month column to inspect exact monthly totals. Notice Mails
+          are scaled cleanly on their own bar series so trends are easy to compare.
+        </p>
+      </div>
+
+      <div class="chart-controls">
+        <div class="toggle-group">
+          <button
+            type="button"
+            class="legend-btn vis"
+            [class.off]="!showVisitors()"
+            (click)="showVisitors.set(!showVisitors())"
+          >
+            <span class="sw vis"></span> Site Visitors
+          </button>
+          <button
+            type="button"
+            class="legend-btn int"
+            [class.off]="!showInterests()"
+            (click)="showInterests.set(!showInterests())"
+          >
+            <span class="sw int"></span> Visitor Interests
+          </button>
+          <button
+            type="button"
+            class="legend-btn mail"
+            [class.off]="!showMails()"
+            (click)="showMails.set(!showMails())"
+          >
+            <span class="sw mail"></span> Mails Received
+          </button>
+        </div>
+
+        <div class="range-group">
+          <button
+            type="button"
+            [class.active]="rangeMonths() === 6"
+            (click)="rangeMonths.set(6)"
+          >
+            6 Months
+          </button>
+          <button
+            type="button"
+            [class.active]="rangeMonths() === 12"
+            (click)="rangeMonths.set(12)"
+          >
+            12 Months
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (hoveredMonth(); as hm) {
+      <div class="hover-banner">
+        <strong>{{ hm.label }}</strong> —
+        <span>👥 Visitors: <b>{{ hm.visitorsCount }}</b></span> ·
+        <span>⭐ Interests: <b>{{ hm.interestsCount }}</b></span> ·
+        <span>✉️ Mails Received: <b>{{ hm.mailsCount }}</b></span> ·
+        <span>Mail Conversion: <b>{{ conversionPct(hm) }}</b></span>
+      </div>
+    }
+
+    <div class="chart-box">
+      <div class="bars-grid">
+        @for (m of visibleMonths(); track m.monthKey) {
+          <div
+            class="month-col"
+            (mouseenter)="hoveredMonth.set(m)"
+            (mouseleave)="hoveredMonth.set(null)"
+          >
+            <div class="bar-pair">
+              @if (showVisitors()) {
+                <div
+                  class="bar vis"
+                  [style.height.%]="barHeight(m.visitorsCount, maxVisitorsOrInterests())"
+                  [title]="'Visitors: ' + m.visitorsCount"
+                >
+                  <span class="bar-num">{{ m.visitorsCount }}</span>
+                </div>
+              }
+              @if (showInterests()) {
+                <div
+                  class="bar int"
+                  [style.height.%]="barHeight(m.interestsCount, maxVisitorsOrInterests())"
+                  [title]="'Interests: ' + m.interestsCount"
+                >
+                  <span class="bar-num">{{ m.interestsCount }}</span>
+                </div>
+              }
+              @if (showMails()) {
+                <div
+                  class="bar mail"
+                  [style.height.%]="barHeight(m.mailsCount, maxMails())"
+                  [title]="'Mails: ' + m.mailsCount"
+                >
+                  <span class="bar-num">{{ m.mailsCount }}</span>
+                </div>
+              }
+            </div>
+            <div class="month-lbl">{{ m.label }}</div>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Monthly Breakdown Table + Top Interested Products -->
+  <div class="two-col">
+    <section class="panel-card">
+      <div class="sub-head">
+        <h2>Monthly Breakdown Report</h2>
+        <span class="muted">Last {{ visibleMonths().length }} months</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Site Visitors</th>
+              <th>Visitor Interests</th>
+              <th>Mails Received</th>
+              <th>Mail Conv.</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of visibleMonths().slice().reverse(); track m.monthKey) {
+              <tr>
+                <td><strong>{{ m.label }}</strong></td>
+                <td>{{ m.visitorsCount | number }}</td>
+                <td>{{ m.interestsCount | number }}</td>
+                <td><span class="mail-pill">{{ m.mailsCount }}</span></td>
+                <td>{{ conversionPct(m) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel-card">
+      <div class="sub-head">
+        <h2>Top Interested Products</h2>
+        <span class="muted">Product clicks &amp; enquiries</span>
+      </div>
+
+      <div class="interest-list">
+        @for (pi of analytics.productInterests().slice(0, 7); track pi.productId) {
+          <div class="interest-row">
+            <div>
+              <strong>{{ pi.productName }}</strong>
+              <small>Last interest: {{ pi.lastInterestedAt | date: 'mediumDate' }}</small>
+            </div>
+            <div class="interest-metrics">
+              <span class="chip-m">👁 {{ pi.views }} views</span>
+              <span class="chip-m acc">✉️ {{ pi.enquiries }} enquiries</span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-interest">
+            No visitor product interests recorded yet. Real product views and
+            enquiries from the website will appear here automatically.
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Security & Password Activity Log -->
+  <section class="panel-card">
+    <div class="sub-head">
+      <h2>Security &amp; Password Updates</h2>
+      <a routerLink="/admin/password" class="sec-manage-link">
+        Update Password →
+      </a>
+    </div>
+    <div class="interest-list">
+      @for (ev of analytics.securityEvents().slice(0, 6); track ev.id) {
+        <div class="interest-row">
+          <div>
+            <strong>{{ ev.name }} ({{ ev.email }})</strong>
+            <small>{{ ev.detail }}</small>
+          </div>
+          <div class="interest-metrics">
+            <span class="chip-m">{{ ev.timestamp | date: 'medium' }}</span>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-interest">
+          Password updates, OTP verifications, and admin access events will
+          appear here in real time.
+        </div>
+      }
+    </div>
+  </section>
+</div>

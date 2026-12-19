@@ -1,0 +1,47 @@
+.sc-player {
+  background: #0d1a2c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 55px rgba(8, 16, 28, 0.35);
+  color: #fff;
+}
+
+.sc-viewport {
+  position: relative;
+  background: #0d1e33;
+}
+
+.sc-viewport canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1100 / 440;
+}
+
+.sc-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(11, 22, 38, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sc-badge {
+  background: rgba(232, 86, 30, 0.2);
+  border: 1px solid rgba(232, 86, 30, 0.55);
+  color: #ffb194;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-caption p {
+  margin: 0;
+  font-size: 14px;
+  color: #e2e8f0;
+}

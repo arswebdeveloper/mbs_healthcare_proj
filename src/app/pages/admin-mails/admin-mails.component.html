@@ -1,0 +1,95 @@
+<div class="mails-page fade-enter">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Customer Enquiries &amp; Leads</div>
+      <h1>Incoming Enquiry Mails</h1>
+      <p>
+        Track all customer emails, quote requests, and callback enquiries sent
+        from the MBS Healthcare website.
+      </p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input
+      type="search"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+      placeholder="Search by customer name, phone, email or product..."
+    />
+    <div class="status-tabs">
+      @for (tab of ['All', 'New', 'Quoted', 'Replied']; track tab) {
+        <button
+          type="button"
+          [class.active]="statusFilter() === tab"
+          (click)="statusFilter.set($any(tab))"
+        >
+          {{ tab }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="mail-list">
+    @for (m of filteredMails(); track m.id) {
+      <div class="mail-card">
+        <div class="mail-top">
+          <div>
+            <strong>{{ m.name }}</strong>
+            <span class="src-badge">{{ m.source | uppercase }}</span>
+            <small>
+              📞 {{ m.phone }}
+              @if (m.email) {
+                · ✉ {{ m.email }}
+              }
+              · {{ m.createdAt | date: 'medium' }}
+            </small>
+          </div>
+          <div class="mail-actions">
+            @if (m.isMasked) {
+              <button
+                type="button"
+                class="del-btn"
+                style="color: var(--ink)"
+                (click)="revealContact(m.id)"
+              >
+                Reveal Contact
+              </button>
+            }
+            <select
+              [ngModel]="m.status"
+              (ngModelChange)="changeStatus(m.id, $event)"
+              aria-label="Enquiry status"
+            >
+              <option value="New">New</option>
+              <option value="Quoted">Quoted</option>
+              <option value="Replied">Replied</option>
+            </select>
+            <button
+              type="button"
+              class="del-btn"
+              (click)="deleteMail(m.id)"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+
+        @if (m.product || m.quantity) {
+          <div class="mail-meta">
+            @if (m.product) {
+              <span>Product: <b>{{ m.product }}</b></span>
+            }
+            @if (m.quantity) {
+              <span>Quantity: <b>{{ m.quantity }}</b></span>
+            }
+          </div>
+        }
+
+        <p class="mail-msg">{{ m.message }}</p>
+      </div>
+    } @empty {
+      <div class="empty-box">No enquiry mails match your filter.</div>
+    }
+  </div>
+</div>

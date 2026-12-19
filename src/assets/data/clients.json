@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Fortis Hospital",
+    "wide": false,
+    "image": "assets/images/clients/client-1.jpg",
+    "title": null,
+    "subtitle": null
+  },
+  {
+    "name": "Asian Institute of Medical Sciences (AIMS)",
+    "wide": false,
+    "image": "assets/images/clients/client-2.jpg",
+    "title": null,
+    "subtitle": null
+  },
+  {
+    "name": "Medicover Hospitals",
+    "wide": false,
+    "image": "assets/images/clients/client-3.jpg",
+    "title": null,
+    "subtitle": null
+  },
+  {
+    "name": "KIMS Hospitals",
+    "wide": false,
+    "image": "assets/images/clients/client-4.jpg",
+    "title": null,
+    "subtitle": null
+  },
+  {
+    "name": "Masina Hospital Trust",
+    "wide": true,
+    "image": "assets/images/clients/client-5.jpg",
+    "title": null,
+    "subtitle": null
+  },
+  {
+    "name": "Shree Mahavir Jain Hospital",
+    "wide": true,
+    "image": "assets/images/clients/client-6.jpg",
+    "title": null,
+    "subtitle": null
+  }
+]

@@ -1,0 +1,274 @@
+<div class="users-page fade-enter">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Access Control &amp; Security</div>
+      <h1>Administrator Users &amp; Portal Access</h1>
+      <p>
+        Add authorized Email IDs and assign a strong initial password.
+        Deactivated users cannot log in even with the correct password.
+        Passwords are masked (<code>•••••</code>) until <strong>Show</strong> is
+        clicked and encrypted before transmission.
+      </p>
+    </div>
+  </div>
+
+  @if (toastMessage()) {
+    <div class="toast" role="status">{{ toastMessage() }}</div>
+  }
+
+  @if (errorMessage()) {
+    <div class="err-box" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <!-- Add User Form -->
+  <section class="panel-card">
+    <h2>Add Authorized Email to Admin Portal</h2>
+    <form (ngSubmit)="onAddUser()" #uf="ngForm" class="add-user-form">
+      <label class="field">
+        <span>Full Name *</span>
+        <input
+          name="uname"
+          [(ngModel)]="newUser.name"
+          placeholder="e.g. Priya Sharma"
+          required
+        />
+      </label>
+
+      <label class="field">
+        <span>Email ID *</span>
+        <input
+          type="email"
+          name="uemail"
+          [(ngModel)]="newUser.email"
+          placeholder="user@mbshealthcare.com"
+          required
+        />
+      </label>
+
+      <label class="field">
+        <span>Role</span>
+        <select name="urole" [(ngModel)]="newUser.role">
+          <option value="Admin">Admin</option>
+          <option value="Manager">Product Manager</option>
+          <option value="Sales">Sales Coordinator</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>
+          Initial Password *
+          <button
+            type="button"
+            class="gen-link"
+            (click)="generateInitialPassword()"
+          >
+            Generate Strong
+          </button>
+        </span>
+        <div class="pw-wrap">
+          <input
+            [type]="showInitialPassword() ? 'text' : 'password'"
+            name="upass"
+            [ngModel]="newUserPasswordSignal()"
+            (ngModelChange)="newUserPasswordSignal.set($event)"
+            placeholder="••••••••••"
+            required
+          />
+          <button
+            type="button"
+            class="pw-toggle"
+            (click)="showInitialPassword.set(!showInitialPassword())"
+          >
+            {{ showInitialPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+      </label>
+
+      <div class="policy-strip">
+        <span [class.ok]="newUserPolicy().minLength">8+ chars</span>
+        <span [class.ok]="newUserPolicy().hasUpper">Upper</span>
+        <span [class.ok]="newUserPolicy().hasLower">Lower</span>
+        <span [class.ok]="newUserPolicy().hasNumber">Number</span>
+        <span [class.ok]="newUserPolicy().hasSpecial">Special</span>
+      </div>
+
+      <label class="chk-field">
+        <input
+          type="checkbox"
+          name="uaccess"
+          [(ngModel)]="newUser.hasAccess"
+        />
+        <span>Active (Grant Admin Portal Access)</span>
+      </label>
+
+      <button
+        type="submit"
+        class="btn"
+        [disabled]="loading() || !uf.valid || !newUserPolicy().valid"
+      >
+        + Add Authorized User
+      </button>
+    </form>
+  </section>
+
+  <!-- Users Table -->
+  <section class="panel-card table-card">
+    <div class="table-head">
+      <h2>Authorized Users Table ({{ users().length }})</h2>
+    </div>
+
+    @if (loading() && users().length === 0) {
+      <div class="skeleton-list">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email ID</th>
+              <th>Role</th>
+              <th>Password</th>
+              <th>Status (Active / Deactivated)</th>
+              <th>Last Login</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of users(); track u.id) {
+              <tr>
+                <td>
+                  <strong>{{ u.name }}</strong>
+                  @if (u.isPrimary) {
+                    <span class="primary-badge">Super Admin</span>
+                  }
+                </td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.role }}</td>
+                <td>
+                  <code class="masked-pw">••••••••••</code>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="access-btn"
+                    [class.granted]="u.hasAccess"
+                    [class.revoked]="!u.hasAccess"
+                    [disabled]="u.isPrimary"
+                    (click)="onToggleAccess(u)"
+                  >
+                    {{ u.hasAccess ? '✓ Active' : '✕ Deactivated' }}
+                  </button>
+                </td>
+                <td class="muted">
+                  {{ u.lastLoginAt ? (u.lastLoginAt | date: 'medium') : 'Never' }}
+                </td>
+                <td class="right">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="act-btn"
+                      (click)="openResetModal(u)"
+                    >
+                      🔑 Reset Password
+                    </button>
+                    @if (!u.isPrimary) {
+                      <button
+                        type="button"
+                        class="del-btn"
+                        (click)="onRemoveUser(u)"
+                      >
+                        Remove
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-cell">No users found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Admin Reset User Password Modal -->
+@if (resetTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeResetModal()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Reset User Password</span>
+          <h2>{{ target.email }}</h2>
+        </div>
+        <button type="button" class="close-x" (click)="closeResetModal()">
+          ×
+        </button>
+      </div>
+
+      <div class="reset-body">
+        <label class="field">
+          <span>
+            New Password *
+            <button
+              type="button"
+              class="gen-link"
+              (click)="generateResetPassword()"
+            >
+              Generate Strong
+            </button>
+          </span>
+          <div class="pw-wrap">
+            <input
+              [type]="showResetPassword() ? 'text' : 'password'"
+              [ngModel]="resetPasswordSignal()"
+              (ngModelChange)="resetPasswordSignal.set($event)"
+              placeholder="••••••••••"
+            />
+            <button
+              type="button"
+              class="pw-toggle"
+              (click)="showResetPassword.set(!showResetPassword())"
+            >
+              {{ showResetPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </label>
+
+        <div class="policy-strip">
+          <span [class.ok]="resetPolicy().minLength">8+ chars</span>
+          <span [class.ok]="resetPolicy().hasUpper">Upper</span>
+          <span [class.ok]="resetPolicy().hasLower">Lower</span>
+          <span [class.ok]="resetPolicy().hasNumber">Number</span>
+          <span [class.ok]="resetPolicy().hasSpecial">Special</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn o2" (click)="closeResetModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="!resetPolicy().valid"
+            (click)="confirmAdminResetPassword()"
+          >
+            Update Password
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

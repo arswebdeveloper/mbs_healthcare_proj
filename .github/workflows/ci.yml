@@ -1,0 +1,24 @@
+name: MBS Healthcare CI & Security Checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npx ng build --configuration production
+      - run: npm run security:scan-build
+      - run: npm run security:backend
+      - run: npm run security:headers
+      - run: npx ng test --watch=false --browsers=ChromeHeadless

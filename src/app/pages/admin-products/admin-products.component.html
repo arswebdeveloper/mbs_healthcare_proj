@@ -1,0 +1,406 @@
+<div class="prod-page fade-enter">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Catalog &amp; Inventory Control</div>
+      <h1>Manage Surgical Products</h1>
+      <p>
+        Add new products, upload product photos, edit specifications, and update
+        <strong>In Stock / Out of Stock</strong> status in real time.
+      </p>
+    </div>
+
+    <div class="head-actions">
+      <button type="button" class="btn o2" (click)="resetCatalog()">
+        ↺ Reset Default Catalog
+      </button>
+      <button type="button" class="btn" (click)="openAddModal()">
+        + Add New Product
+      </button>
+    </div>
+  </div>
+
+  @if (toastMessage()) {
+    <div class="toast" role="status">{{ toastMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="toast toast-err" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <!-- Filters -->
+  <div class="toolbar">
+    <input
+      type="search"
+      class="search-inp"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+      placeholder="Search by product name or category..."
+    />
+
+    <select
+      [ngModel]="categoryFilter()"
+      (ngModelChange)="categoryFilter.set($event)"
+      aria-label="Filter by category"
+    >
+      <option value="All">All Categories</option>
+      @for (cat of productService.categories(); track cat) {
+        <option [value]="cat">{{ cat }}</option>
+      }
+    </select>
+
+    <div class="stock-tabs">
+      <button
+        type="button"
+        [class.active]="stockFilter() === 'all'"
+        (click)="stockFilter.set('all')"
+      >
+        All ({{ productService.products().length }})
+      </button>
+      <button
+        type="button"
+        class="in"
+        [class.active]="stockFilter() === 'in'"
+        (click)="stockFilter.set('in')"
+      >
+        In Stock ({{ productService.inStockCount() }})
+      </button>
+      <button
+        type="button"
+        class="out"
+        [class.active]="stockFilter() === 'out'"
+        (click)="stockFilter.set('out')"
+      >
+        Out of Stock ({{ productService.outOfStockCount() }})
+      </button>
+    </div>
+  </div>
+
+  <!-- Products Table -->
+  <div class="panel-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Rate / Unit</th>
+            <th>Stock Status (Click to Toggle)</th>
+            <th>Updated</th>
+            <th class="right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filteredProducts(); track p.id) {
+            <tr>
+              <td>
+                <div class="prod-cell">
+                  <div class="thumb">
+                    @if (p.images.length > 0) {
+                      <img [src]="p.images[0]" [alt]="p.name" />
+                    } @else {
+                      <span>📦</span>
+                    }
+                  </div>
+                  <div>
+                    <strong>{{ p.name }}</strong>
+                    <small>{{ p.images.length }} photo(s) · {{ p.specs.length }} specs</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="cat-pill">{{ p.category }}</span>
+              </td>
+              <td>
+                <span class="ask-pill">Ask Price</span>
+                <small class="muted"> ({{ p.unit }})</small>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="stock-toggle"
+                  [class.in]="p.inStock"
+                  [class.out]="!p.inStock"
+                  (click)="toggleStock(p)"
+                >
+                  <span class="knob"></span>
+                  <span>{{ p.inStock ? 'In Stock' : 'Out of Stock' }}</span>
+                </button>
+              </td>
+              <td class="muted">
+                {{ p.updatedAt | date: 'mediumDate' }}
+              </td>
+              <td class="right">
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="act-btn edit"
+                    (click)="openEditModal(p)"
+                  >
+                    ✏️ Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="act-btn del"
+                    (click)="deleteProduct(p)"
+                  >
+                    🗑 Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-cell">
+                No products match your search or stock filter.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Product Modal -->
+@if (modalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">
+            {{ form.id ? 'Edit Product' : 'Add New Product' }}
+          </span>
+          <h2>{{ form.id ? form.name : 'Create Surgical Product' }}</h2>
+        </div>
+        <button type="button" class="close-x" (click)="closeModal()">×</button>
+      </div>
+
+      <form (ngSubmit)="saveProduct()" #pf="ngForm" class="modal-form">
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Product Name *</span>
+            <input
+              name="pname"
+              [(ngModel)]="form.name"
+              placeholder="e.g. Absorbent Gauze Cloth"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>Category *</span>
+            <select name="pcat" [(ngModel)]="form.category" required>
+              @for (cat of productService.categories(); track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+              <option value="__custom__">+ Add New Category...</option>
+            </select>
+          </label>
+
+          @if (form.category === '__custom__') {
+            <label class="field">
+              <span>New Category Name *</span>
+              <input
+                name="pcustomcat"
+                [(ngModel)]="form.customCategory"
+                placeholder="e.g. Sterile Drapes"
+                required
+              />
+            </label>
+          }
+
+          <label class="field">
+            <span>Pricing Mode</span>
+            <input
+              type="text"
+              value="Ask Price (Standardized)"
+              readonly
+              class="readonly-inp"
+            />
+          </label>
+
+          <label class="field">
+            <span>Unit</span>
+            <input
+              name="punit"
+              [(ngModel)]="form.unit"
+              placeholder="Pack / Piece / Roll"
+            />
+          </label>
+        </div>
+
+        <!-- Stock Availability Radio/Switch -->
+        <div class="stock-box">
+          <span>Inventory Availability Status:</span>
+          <div class="stock-radios">
+            <button
+              type="button"
+              class="stk-opt in"
+              [class.selected]="form.inStock"
+              (click)="form.inStock = true"
+            >
+              ✓ In Stock (Available)
+            </button>
+            <button
+              type="button"
+              class="stk-opt out"
+              [class.selected]="!form.inStock"
+              (click)="form.inStock = false"
+            >
+              ✕ Out of Stock
+            </button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Description *</span>
+          <textarea
+            name="pdesc"
+            rows="3"
+            [(ngModel)]="form.description"
+            placeholder="Describe material, sizes, sterilization, and hospital usage..."
+            required
+          ></textarea>
+        </label>
+
+        <!-- Image Upload Section -->
+        <div class="upload-section">
+          <div class="sec-title">
+            <span>Product Photos (Image Upload)</span>
+            <small>Upload JPG, PNG, or WebP. First photo is primary.</small>
+          </div>
+
+          <div
+            class="dropzone"
+            [class.dragging]="isDragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              id="prodImgInput"
+              (change)="onFileSelected($event)"
+            />
+            <label for="prodImgInput" class="drop-label">
+              @if (uploadingImages()) {
+                <span>Compressing &amp; uploading image(s)…</span>
+              } @else {
+                <strong>📷 Click to upload product image(s)</strong>
+                <span>or drag and drop images here</span>
+              }
+            </label>
+          </div>
+
+          @if (form.images.length > 0) {
+            <div class="img-preview-grid">
+              @for (img of form.images; track $index) {
+                <div class="img-card" [class.primary]="$index === 0">
+                  <img [src]="img" [alt]="'Product image ' + ($index + 1)" />
+                  <div class="img-actions">
+                    @if ($index === 0) {
+                      <span class="prim-tag">Primary</span>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="makePrimaryImage($index)"
+                      >
+                        Set Primary
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="rm"
+                      (click)="removeImage($index)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Specifications Builder -->
+        <div class="sub-builder">
+          <div class="sec-title">
+            <span>Specifications Table</span>
+            <button type="button" class="mini-btn" (click)="addSpecRow()">
+              + Add Row
+            </button>
+          </div>
+          <div class="spec-rows">
+            @for (sp of form.specs; track $index) {
+              <div class="spec-row">
+                <input
+                  [name]="'splbl' + $index"
+                  [(ngModel)]="sp.label"
+                  placeholder="Label (e.g. Size)"
+                />
+                <input
+                  [name]="'spval' + $index"
+                  [(ngModel)]="sp.value"
+                  placeholder="Value (e.g. 90 cm × 18 mtr)"
+                />
+                <button
+                  type="button"
+                  class="rm-row"
+                  (click)="removeSpecRow($index)"
+                  aria-label="Remove spec row"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Features Builder -->
+        <div class="sub-builder">
+          <div class="sec-title">
+            <span>Key Highlights / Features</span>
+          </div>
+          <div class="feat-add">
+            <input
+              name="newFeat"
+              [(ngModel)]="newFeatureText"
+              placeholder="e.g. Made from absorbent gauze Sch F-II"
+              (keydown.enter)="$event.preventDefault(); addFeature()"
+            />
+            <button type="button" class="mini-btn" (click)="addFeature()">
+              Add
+            </button>
+          </div>
+          <div class="feat-tags">
+            @for (ft of form.features; track $index) {
+              <span class="ft-chip">
+                {{ ft }}
+                <button type="button" (click)="removeFeature($index)">×</button>
+              </span>
+            }
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="toast toast-err" role="alert">{{ errorMessage() }}</div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn o2" (click)="closeModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn" [disabled]="!pf.valid">
+            {{ form.id ? 'Save Product Updates' : 'Add Product to Catalog' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

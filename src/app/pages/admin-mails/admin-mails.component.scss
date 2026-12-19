@@ -1,0 +1,150 @@
+.mails-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.page-head h1 {
+  margin: 4px 0 6px;
+  font-size: 28px;
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14.5px;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.status-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.status-tabs button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: 600 13px inherit;
+  cursor: pointer;
+}
+
+.status-tabs button.active {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+
+.mail-list {
+  display: grid;
+  gap: 14px;
+}
+
+.mail-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.mail-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mail-top strong {
+  font-size: 17px;
+  margin-right: 8px;
+}
+
+.mail-top small {
+  display: block;
+  color: var(--mute);
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.src-badge {
+  background: var(--alt);
+  border: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.mail-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mail-actions select {
+  width: auto;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.del-btn {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: #dc2626;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font: 600 13px inherit;
+  cursor: pointer;
+}
+
+.mail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13.5px;
+  background: var(--alt);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.mail-msg {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14.5px;
+}
+
+.empty-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px;
+  text-align: center;
+  color: var(--mute);
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-head h1 {
+    font-size: 22px;
+  }
+}

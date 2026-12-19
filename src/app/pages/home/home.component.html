@@ -1,0 +1,1108 @@
+<div class="hd">
+  <header>
+    <div class="wrap header-wrap">
+      <a class="logo" href="#home">
+        <img src="assets/images/logo.jpg" alt="MBS Healthcare logo" />
+      </a>
+
+      <nav [class.open]="mobileMenuOpen()">
+        <a href="#home" (click)="closeMobileMenu()">Home</a>
+        <a href="#about" (click)="closeMobileMenu()">About</a>
+
+        <!-- Products Mega Dropdown inspired by reference -->
+        <div
+          class="nav-dropdown"
+          [class.open]="productsMenuOpen()"
+          (mouseenter)="productsMenuOpen.set(true)"
+          (mouseleave)="productsMenuOpen.set(false)"
+        >
+          <button
+            type="button"
+            class="nav-drop-btn"
+            (click)="productsMenuOpen.set(!productsMenuOpen())"
+          >
+            Products <span class="caret">▾</span>
+          </button>
+          <div class="mega-menu">
+            <div class="mega-head">Product Categories</div>
+            @for (cat of productService.categories(); track cat) {
+              <button
+                type="button"
+                class="mega-item"
+                (click)="selectCategoryAndScroll(cat)"
+              >
+                <span>{{ cat }}</span>
+                <span class="mega-arrow">→</span>
+              </button>
+            }
+            <button
+              type="button"
+              class="mega-item all"
+              (click)="selectCategoryAndScroll('All')"
+            >
+              <span>View All Products</span>
+              <span class="mega-arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <a href="#supply-chain" (click)="closeMobileMenu()">Supply Chain</a>
+        <a href="#clients" (click)="closeMobileMenu()">Clients</a>
+        <a href="#facility" (click)="closeMobileMenu()">Facility</a>
+        <a href="#contact" (click)="closeMobileMenu()">Contact</a>
+        <button type="button" class="btn quote-nav-btn" (click)="openQuoteModal()">
+          Get a Quote
+        </button>
+      </nav>
+
+      <div class="hc" [class.open]="callMenuOpen()">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          (click)="themeService.toggleTheme()"
+          [attr.aria-label]="'Switch to ' + (themeService.theme() === 'dark' ? 'light' : 'dark') + ' theme'"
+          title="Switch Light / Dark Theme"
+        >
+          {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
+        </button>
+
+        <button
+          class="ph2"
+          type="button"
+          (click)="callMenuOpen.set(!callMenuOpen())"
+          aria-label="Call MBS Healthcare"
+        >
+          <span class="pi">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"
+              />
+            </svg>
+          </span>
+          <span class="pt">
+            <small>Customer Care</small>
+            <b>+91 77009 81660</b>
+          </span>
+        </button>
+
+        <div class="pd">
+          <a href="tel:+917700981660">
+            <div>
+              <b>+91 77009 81660</b>
+              <small>Customer Care</small>
+            </div>
+          </a>
+          <a href="tel:+917021864846">
+            <div>
+              <b>+91 70218 64846</b>
+              <small>Sales Enquiries</small>
+            </div>
+          </a>
+          <a href="mailto:sales.mbshealthcare@gmail.com">
+            <div>
+              <b>sales.mbshealthcare@gmail.com</b>
+              <small>Email Us</small>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <button
+        id="mt"
+        type="button"
+        aria-label="Toggle Menu"
+        (click)="toggleMobileMenu()"
+      >
+        ☰
+      </button>
+
+      <button
+        class="lt"
+        type="button"
+        [class.open]="locationOpen()"
+        (click)="locationOpen.set(!locationOpen())"
+      >
+        <span>📍 Thane</span>
+        <span class="chv">▾</span>
+      </button>
+
+      @if (locationOpen()) {
+        <div class="lp on">
+          <b>MBS Healthcare</b>
+          <span>
+            109, 1st Floor, City Commercial Complex, Arif Compound, Dahisar Naka,
+            Taloja Panvel Road, Thane 400612
+          </span>
+          <div class="lp-actions">
+            <a
+              class="btn"
+              href="https://www.google.com/maps/search/?api=1&query=MBS+Healthcare+City+Commercial+Complex+Arif+Compound+Dahisar+Naka+Thane+400612"
+              target="_blank"
+              rel="noopener"
+            >
+              Google Maps
+            </a>
+            <a
+              class="btn o2"
+              href="https://maps.apple.com/?q=MBS%20Healthcare%20City%20Commercial%20Complex%20Dahisar%20Naka%20Thane%20400612"
+              target="_blank"
+              rel="noopener"
+            >
+              Apple Maps
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+  </header>
+</div>
+
+<!-- Editorial Split Hero inspired by Reference Video -->
+<section class="hero" id="home">
+  <div class="hero-glow"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy fade-enter">
+      <span class="tag">MBS HEALTHCARE · ESTABLISHED APRIL 2025 · THANE</span>
+      <h1>
+        We manufacture <span>hospital's hygiene</span> &amp; sterile surgical dressings
+      </h1>
+      <p>
+        Making reliable surgical dressings accessible to hospitals, nursing homes,
+        distributors and medical stores — manufactured from Sch F-II absorbent
+        gauze with strict quality inspection before every dispatch.
+      </p>
+      <div class="cta">
+        <a class="btn" href="#products">Explore Products →</a>
+        <a class="btn o" href="tel:+917700981660">Call +91 77009 81660</a>
+      </div>
+      <div class="trust">
+        <span>✔ Mfg. Lic. MFG/MD/2025/000201</span>
+        <span>✔ Sch F-II Absorbent Gauze</span>
+        <span>✔ Bulk &amp; Export Supply</span>
+      </div>
+    </div>
+
+    <div class="hero-visual fade-enter">
+      <div class="clinical-showcase">
+        <div class="clinical-stage">
+          @for (item of heroPreviewImages; track item.src) {
+            <img
+              [src]="item.src"
+              [alt]="item.label"
+              class="clinical-slide"
+              [class.active]="heroPreviewIndex() === $index"
+            />
+          }
+          <div class="clinical-gradient"></div>
+          <div class="clinical-caption">
+            <span class="clinical-tag">
+              <span class="live-pulse"></span>
+              {{ heroPreviewImages[heroPreviewIndex()].tag }}
+            </span>
+            <strong>{{ heroPreviewImages[heroPreviewIndex()].label }}</strong>
+          </div>
+        </div>
+
+        <div class="showcase-dots">
+          @for (item of heroPreviewImages; track item.src) {
+            <button
+              type="button"
+              [class.active]="heroPreviewIndex() === $index"
+              (click)="heroPreviewIndex.set($index)"
+              [attr.aria-label]="'View ' + item.tag"
+            ></button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Rolling Counter Strip -->
+<div class="stats">
+  <div class="wrap stats-wrap">
+    <div class="stat">
+      <b>{{ animatedProductCount() }}+</b>
+      <small>Surgical Products</small>
+    </div>
+    <div class="stat">
+      <b>{{ productService.inStockCount() }}</b>
+      <small>In Stock &amp; Ready</small>
+    </div>
+    <div class="stat">
+      <b>{{ animatedHospitalCount() }}+</b>
+      <small>Partner Hospitals</small>
+    </div>
+    <div class="stat">
+      <b>Mon–Sat</b>
+      <small>9:00 AM – 6:00 PM</small>
+    </div>
+  </div>
+</div>
+
+<!-- Category Showcase ("One stop solution for everything." from Reference Video) -->
+<section class="cat-showcase reveal-on-scroll" id="categories">
+  <div class="wrap">
+    <div class="cat-head">
+      <div>
+        <div class="eyebrow">Product Categories</div>
+        <h2>One stop solution for everything.</h2>
+      </div>
+      <p class="lead">
+        We offer best-in-class surgical dressings, mops, bandages and hospital
+        disposables — verified before every final dispatch.
+      </p>
+    </div>
+
+    <div class="cat-grid">
+      @for (cat of categoryShowcase(); track cat.name) {
+        <div
+          class="cat-card"
+          (click)="selectCategoryAndScroll(cat.name)"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="selectCategoryAndScroll(cat.name)"
+        >
+          <img [src]="cat.image" [alt]="cat.name" loading="lazy" />
+          <div class="cat-frost">
+            <span class="cat-arrow">→</span>
+            <h3>{{ cat.name }}</h3>
+            <p>{{ cat.tagline }}</p>
+            <span class="cat-explore">Explore ({{ cat.count }})</span>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Animated Brand Banner -->
+<section class="film" id="film">
+  <div class="fbg"></div>
+  <div class="wrap film-wrap">
+    <div class="fl">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <div class="fc">
+        <img src="assets/images/logo.jpg" alt="MBS Healthcare" />
+      </div>
+    </div>
+    <h2 class="fn" aria-label="MBS Healthcare">
+      @for (ch of brandLetters; track $index) {
+        <span [style.--d]="$index * 0.07 + 's'">
+          {{ ch === ' ' ? '\u00A0' : ch }}
+        </span>
+      }
+    </h2>
+    <div class="fs" [class.o]="taglineFading()">
+      {{ taglines[currentTaglineIndex()] }}
+    </div>
+    <div class="fp"><i></i></div>
+  </div>
+</section>
+
+<!-- About Us -->
+<section id="about" class="reveal-on-scroll">
+  <div class="wrap about">
+    <div>
+      <div class="eyebrow">About Us</div>
+      <h2>A Trusted Manufacturer of Surgical Dressings</h2>
+      <p class="lead">
+        Established in April 2025 and based in Thane, Maharashtra, MBS Healthcare
+        is a licensed manufacturer of surgical dressing products. We focus on
+        clean manufacturing, proper packing and on-time delivery so healthcare
+        providers get products they can rely on.
+      </p>
+      <ul>
+        <li>Licensed manufacturing unit (Mfg. Lic. No. MFG/MD/2025/000201)</li>
+        <li>Products made from absorbent gauze Sch F-II</li>
+        <li>Individually packed, suitable for hospital sterilization (EO / Steam)</li>
+        <li>Wholesale, retail and bulk supply</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Company at a Glance</h3>
+      <div>Manufacturer of Surgical Dressing Products</div>
+      <dl>
+        <dt>Established</dt>
+        <dd>April 2025</dd>
+        <dt>Firm</dt>
+        <dd>Partnership</dd>
+        <dt>Business</dt>
+        <dd>Manufacturing, Wholesale &amp; Retail</dd>
+        <dt>GST No.</dt>
+        <dd>27ACDFM1412F1ZP</dd>
+        <dt>IEC</dt>
+        <dd>ACDFM1412F</dd>
+        <dt>Licence</dt>
+        <dd>MFG/MD/2025/000201</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- Animated Logistics & Supply Chain Video Section -->
+<section class="alt" id="supply-chain">
+  <div class="wrap">
+    <div class="center section-head">
+      <div class="eyebrow">Logistics &amp; Supply Chain Animation</div>
+      <h2>From Warehouse to Supply Chain to Hospitals</h2>
+      <p class="lead">
+        Our dedicated MBS Healthcare container truck fleet moves batch-verified
+        surgical dressings directly from our Thane warehouse through the sterile
+        supply chain to partner hospitals.
+      </p>
+    </div>
+
+    <div class="sc-wrap">
+      <app-supply-chain-animation />
+    </div>
+  </div>
+</section>
+
+<!-- Products Range (Reference-Video Inspired Studio Cards with Hover Reveal) -->
+<section id="products">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Our Products</div>
+      <h2>Surgical Dressing Range</h2>
+      <p class="lead">
+        Hover or tap any product for specifications &amp; live availability.
+        Custom sizes and private packing available on request.
+      </p>
+    </div>
+
+    <div class="srch">
+      <input
+        type="search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Search products – e.g. gauze, bandage, gloves, mopping pad…"
+        autocomplete="off"
+      />
+      @if (searchQuery()) {
+        <button type="button" (click)="searchQuery.set('')" aria-label="Clear search">
+          ×
+        </button>
+      }
+    </div>
+
+    <div class="filter-controls">
+      <div class="chips">
+        @for (cat of categories(); track cat) {
+          <button
+            type="button"
+            class="chip"
+            [class.on]="selectedCategory() === cat"
+            (click)="selectedCategory.set(cat)"
+          >
+            {{ cat }}
+          </button>
+        }
+      </div>
+
+      <div class="stock-chips" aria-label="Filter by stock status">
+        <button
+          type="button"
+          class="stock-chip"
+          [class.on]="stockFilter() === 'all'"
+          (click)="stockFilter.set('all')"
+        >
+          All Stock ({{ productService.products().length }})
+        </button>
+        <button
+          type="button"
+          class="stock-chip in"
+          [class.on]="stockFilter() === 'in'"
+          (click)="stockFilter.set('in')"
+        >
+          ● In Stock ({{ productService.inStockCount() }})
+        </button>
+        <button
+          type="button"
+          class="stock-chip out"
+          [class.on]="stockFilter() === 'out'"
+          (click)="stockFilter.set('out')"
+        >
+          ● Out of Stock ({{ productService.outOfStockCount() }})
+        </button>
+      </div>
+    </div>
+
+    @if (filteredProducts().length === 0) {
+      <div class="nf" role="alert">
+        ⚠️ <b>Product not found.</b> Try another name or filter, or
+        <a href="#contact" (click)="$event.preventDefault(); openQuoteModal()">
+          request this product
+        </a>
+        ·
+        <a href="#products" (click)="$event.preventDefault(); clearSearch()">
+          Clear filters
+        </a>
+      </div>
+    } @else {
+      <div class="grid">
+        @for (p of filteredProducts(); track trackByProductId($index, p)) {
+          <div class="card" (click)="openProductModal(p)">
+            <div class="ph">
+              @if (p.images.length > 0) {
+                <img loading="lazy" [src]="p.images[0]" [alt]="p.name" />
+              } @else {
+                <svg
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  stroke="#1b2f4b"
+                  stroke-width="3"
+                  class="fallback-svg"
+                >
+                  <rect x="10" y="14" width="44" height="36" rx="4" />
+                  <path d="M10 26h44M10 38h44" stroke="#e8561e" stroke-width="2" />
+                </svg>
+              }
+
+              <span
+                class="stock-badge"
+                [class.in]="p.inStock"
+                [class.out]="!p.inStock"
+              >
+                {{ p.inStock ? 'In Stock' : 'Out of Stock' }}
+              </span>
+
+              @if (p.images.length > 1) {
+                <span class="ct2">📷 {{ p.images.length }}</span>
+              }
+
+              <!-- Reference-style dark frosted hover reveal -->
+              <div class="hover-veil">
+                <span class="veil-cat">{{ p.category }}</span>
+                <h4>{{ p.name }}</h4>
+                <div class="veil-actions">
+                  <span class="veil-btn">Quick View →</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="b">
+              <span class="pill">{{ p.category }}</span>
+              <h3>{{ p.name }}</h3>
+              <p>{{ p.description }}</p>
+
+              <div class="pz">
+                <span class="price-val">Unit: {{ p.unit }}</span>
+                <button
+                  type="button"
+                  class="ask"
+                  (click)="$event.stopPropagation(); openQuoteModal(p.name)"
+                >
+                  Ask Price
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="sm"
+                (click)="$event.stopPropagation(); openQuoteModal(p.name)"
+              >
+                {{ p.inStock ? 'Enquire Now' : 'Notify / Enquire' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Product Detail Modal -->
+@if (activeProduct(); as prod) {
+  <div class="modal on" (click)="closeProductModal()">
+    <div
+      class="mc"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="x" type="button" (click)="closeProductModal()" aria-label="Close">
+        ×
+      </button>
+
+      <div class="mi">
+        @if (prod.images.length > 0) {
+          <img
+            id="mimg"
+            [src]="prod.images[activeImageIndex()] || prod.images[0]"
+            [alt]="prod.name"
+          />
+          @if (prod.images.length > 1) {
+            <div class="th">
+              @for (img of prod.images; track $index) {
+                <img
+                  [src]="img"
+                  [alt]="prod.name + ' view ' + ($index + 1)"
+                  [class.on]="activeImageIndex() === $index"
+                  (click)="activeImageIndex.set($index)"
+                />
+              }
+            </div>
+          }
+        } @else {
+          <div class="no-img-box">No Photo Available</div>
+        }
+      </div>
+
+      <div class="mb2">
+        <div class="modal-top-meta">
+          <div class="eyebrow">{{ prod.category }}</div>
+          <span
+            class="stock-badge inline"
+            [class.in]="prod.inStock"
+            [class.out]="!prod.inStock"
+          >
+            {{ prod.inStock ? 'In Stock' : 'Out of Stock' }}
+          </span>
+        </div>
+
+        <h3>{{ prod.name }}</h3>
+        <p>{{ prod.description }}</p>
+
+        <div class="mpr">
+          <button type="button" class="ask" (click)="openQuoteModal(prod.name)">
+            Ask Price
+          </button>
+        </div>
+
+        @if (prod.specs.length > 0) {
+          <table>
+            @for (sp of prod.specs; track $index) {
+              <tr>
+                <td>{{ sp.label }}</td>
+                <td>{{ sp.value }}</td>
+              </tr>
+            }
+          </table>
+        }
+
+        @if (prod.features.length > 0) {
+          <ul>
+            @for (ft of prod.features; track $index) {
+              <li>{{ ft }}</li>
+            }
+          </ul>
+        }
+
+        <div class="ma">
+          <button
+            type="button"
+            class="btn"
+            (click)="openQuoteModal(prod.name)"
+          >
+            {{ prod.inStock ? 'Submit Enquiry' : 'Request Lead Time / Restock' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Clients -->
+<section class="alt reveal-on-scroll" id="clients">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Our Clients</div>
+      <h2>Trusted by Leading Hospitals</h2>
+      <p class="lead">
+        Healthcare institutions that rely on MBS Healthcare for their surgical
+        dressing needs.
+      </p>
+    </div>
+
+    <div class="mq">
+      <div class="mt">
+        @for (c of productService.clients; track c.name + '-a') {
+          <div class="ct" [class.wide]="c.wide" [title]="c.name">
+            @if (c.image) {
+              <img [src]="c.image" [alt]="c.name" />
+            } @else {
+              <span>{{ c.name }}</span>
+            }
+          </div>
+        }
+        @for (c of productService.clients; track c.name + '-b') {
+          <div class="ct" [class.wide]="c.wide" [title]="c.name">
+            @if (c.image) {
+              <img [src]="c.image" [alt]="c.name" />
+            } @else {
+              <span>{{ c.name }}</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Facility -->
+<section id="facility" class="reveal-on-scroll">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Our Facility</div>
+      <h2>Manufacturing &amp; Machinery</h2>
+      <p class="lead">
+        From cutting and folding to packing, sealing and batch labelling – every
+        dressing is produced and packed in-house.
+      </p>
+    </div>
+    <div class="fg">
+      <div class="fc2">
+        <svg viewBox="0 0 120 90" fill="none" stroke="#1b2f4b" stroke-width="2.5">
+          <g class="sp" style="transform-origin: 42px 42px">
+            <circle cx="42" cy="42" r="18" stroke-width="9" stroke-dasharray="6 4.3" stroke="#e8561e" />
+            <circle cx="42" cy="42" r="6" />
+          </g>
+          <g class="sp r" style="transform-origin: 82px 54px">
+            <circle cx="82" cy="54" r="12" stroke-width="7" stroke-dasharray="5 3.6" stroke="#c9a56a" />
+            <circle cx="82" cy="54" r="4" />
+          </g>
+        </svg>
+        <h3>Cutting &amp; Folding</h3>
+        <p>Gauze is cut to size and folded with clean, even edges.</p>
+      </div>
+
+      <div class="fc2">
+        <svg viewBox="0 0 120 90" fill="none" stroke="#1b2f4b" stroke-width="2.5">
+          <rect x="6" y="58" width="108" height="10" rx="3" />
+          <circle cx="16" cy="76" r="5" />
+          <circle cx="104" cy="76" r="5" />
+          <g class="cv">
+            <rect x="14" y="40" width="24" height="18" rx="2" stroke="#e8561e" />
+            <rect x="52" y="40" width="24" height="18" rx="2" stroke="#e8561e" />
+            <rect x="90" y="40" width="24" height="18" rx="2" stroke="#e8561e" />
+          </g>
+        </svg>
+        <h3>Pouch Packing &amp; Sealing</h3>
+        <p>Dressings are packed in sterilization-grade pouches and sealed.</p>
+      </div>
+
+      <div class="fc2">
+        <svg viewBox="0 0 120 90" fill="none" stroke="#1b2f4b" stroke-width="2.5">
+          <rect x="30" y="12" width="60" height="66" rx="4" />
+          <path d="M40 28h40M40 40h40M40 52h24" />
+          <path class="sc" d="M24 20h72" stroke="#e8561e" stroke-width="3" />
+        </svg>
+        <h3>Batch Labelling</h3>
+        <p>Batch number, MFG and EXP details are marked on every pack.</p>
+      </div>
+
+      <div class="fc2">
+        <svg viewBox="0 0 120 90" fill="none" stroke="#1b2f4b" stroke-width="2.5">
+          <circle class="pu" cx="52" cy="40" r="24" stroke="#e8561e" />
+          <path d="M70 58l30 22" stroke-width="6" />
+          <path d="M42 40l8 8 14-16" />
+        </svg>
+        <h3>Quality Check</h3>
+        <p>Finished goods are inspected before they are dispatched.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why MBS Healthcare -->
+<section class="alt reveal-on-scroll" id="why">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Why MBS Healthcare</div>
+      <h2>Built on Quality and Trust</h2>
+    </div>
+    <div class="why">
+      <div class="w">
+        <i>🏭</i>
+        <h3>In-house Manufacturing</h3>
+        <p>Direct from the manufacturer, so you get better pricing and consistent supply.</p>
+      </div>
+      <div class="w">
+        <i>🧪</i>
+        <h3>Quality Material</h3>
+        <p>Absorbent gauze to Sch F-II, checked at every stage of production.</p>
+      </div>
+      <div class="w">
+        <i>📦</i>
+        <h3>Hygienic Packing</h3>
+        <p>Individually packed with batch, manufacturing and expiry details on each pack.</p>
+      </div>
+      <div class="w">
+        <i>🤝</i>
+        <h3>Bulk &amp; Custom Orders</h3>
+        <p>Hospitals, distributors and retailers served with flexible quantities and sizes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact" class="reveal-on-scroll">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Contact</div>
+      <h2>Get in Touch</h2>
+      <p class="lead">
+        Call, WhatsApp or write to us for prices, samples and bulk quotations.
+      </p>
+    </div>
+
+    <div class="contact">
+      <div class="cl">
+        <div class="ci">
+          <i>📍</i>
+          <div>
+            <b>Address</b>
+            <span>
+              MBS Healthcare, 109, 1st Floor, City Commercial Complex, Arif
+              Compound, S. No. 65, Dahisar Naka, Taloja Panvel Road, Thane –
+              400612, Maharashtra, India
+            </span>
+          </div>
+        </div>
+        <div class="ci">
+          <i>📞</i>
+          <div>
+            <b>MBS Healthcare (Customer Care)</b>
+            <a href="tel:+917700981660">+91 77009 81660</a> ·
+            <a href="tel:+917700981661">+91 77009 81661</a>
+          </div>
+        </div>
+        <div class="ci">
+          <i>📱</i>
+          <div>
+            <b>Sales Enquiries</b>
+            <a href="tel:+917021864846">+91 70218 64846</a>
+          </div>
+        </div>
+        <div class="ci">
+          <i>✉️</i>
+          <div>
+            <b>Email</b>
+            <a href="mailto:sales.mbshealthcare@gmail.com">
+              sales.mbshealthcare@gmail.com
+            </a>
+          </div>
+        </div>
+        <div class="ci">
+          <i>🕘</i>
+          <div>
+            <b>Working Hours</b>
+            <span>Monday – Saturday: 9:00 AM – 6:00 PM · Sunday: Closed</span>
+          </div>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitContact()" #cf="ngForm">
+        <b style="font-size: 18px">Send an Enquiry</b>
+        <input
+          type="text"
+          name="cwebsite"
+          [(ngModel)]="contactForm.website"
+          tabindex="-1"
+          autocomplete="off"
+          aria-hidden="true"
+          class="hp-field"
+        />
+        <input
+          name="name"
+          [(ngModel)]="contactForm.name"
+          placeholder="Your name *"
+          maxlength="120"
+          required
+        />
+        <input
+          name="phone"
+          type="tel"
+          [(ngModel)]="contactForm.phone"
+          placeholder="Mobile number *"
+          maxlength="24"
+          pattern="[0-9+\-\s()]{7,24}"
+          required
+        />
+        <input
+          name="email"
+          type="email"
+          [(ngModel)]="contactForm.email"
+          placeholder="Email ID (for auto-reply confirmation) *"
+          maxlength="160"
+          required
+        />
+        <select name="cproduct" [(ngModel)]="contactForm.product">
+          <option value="">Select product (optional)</option>
+          @for (p of productService.products(); track p.id) {
+            <option [value]="p.name">
+              {{ p.name }} ({{ p.inStock ? 'In Stock' : 'Out of Stock' }})
+            </option>
+          }
+          <option value="Other / Multiple products">Other / Multiple products</option>
+        </select>
+        <input
+          name="cqty"
+          [(ngModel)]="contactForm.quantity"
+          placeholder="Quantity required (optional)"
+          maxlength="80"
+        />
+        <textarea
+          name="message"
+          rows="4"
+          [(ngModel)]="contactForm.message"
+          placeholder="Message / requirements *"
+          maxlength="1500"
+          required
+        ></textarea>
+        <button class="btn" type="submit" [disabled]="contactSubmitting() || !cf.valid">
+          {{ contactSubmitting() ? 'Sending Enquiry…' : 'Submit Enquiry' }}
+        </button>
+        @if (contactStatus()) {
+          <div class="st ok" role="status">{{ contactStatus() }}</div>
+        }
+        @if (contactError()) {
+          <div class="st err" role="alert">{{ contactError() }}</div>
+        }
+      </form>
+    </div>
+
+    <div class="map">
+      <a
+        class="mv"
+        href="https://www.google.com/maps/search/?api=1&query=MBS+Healthcare+City+Commercial+Complex+Arif+Compound+Dahisar+Naka+Thane+400612"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="roads"></div>
+        <div class="pin">
+          <span class="pulse"></span>
+          <svg viewBox="0 0 24 34" width="46" height="64">
+            <path
+              d="M12 0C5.4 0 0 5.3 0 11.8 0 21 12 34 12 34s12-13 12-22.2C24 5.3 18.6 0 12 0z"
+              fill="#e8561e"
+            />
+            <circle cx="12" cy="12" r="5" fill="#fff" />
+          </svg>
+        </div>
+        <div class="lbl">
+          <b>MBS Healthcare</b>
+          <span>
+            City Commercial Complex, Arif Compound,<br />
+            Dahisar Naka, Taloja Panvel Road, Thane 400612
+          </span>
+          <em>Tap to open in Google Maps ↗</em>
+        </div>
+      </a>
+      <div class="mb">
+        <span>📍 Opens directly in Google Maps or Apple Maps.</span>
+        <span class="mbt">
+          <a
+            class="btn"
+            href="https://www.google.com/maps/search/?api=1&query=MBS+Healthcare+City+Commercial+Complex+Arif+Compound+Dahisar+Naka+Thane+400612"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open in Google Maps
+          </a>
+          <a
+            class="btn o2"
+            href="https://maps.apple.com/?q=MBS%20Healthcare%20City%20Commercial%20Complex%20Dahisar%20Naka%20Thane%20400612"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Apple Maps
+          </a>
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="g">
+      <div>
+        <a class="logo footer-logo" href="#home">
+          <img src="assets/images/logo.jpg" alt="MBS Healthcare" style="height: 46px" />
+        </a>
+        <p>
+          Manufacturer of surgical dressing products – gamjee roll, gauze, mops,
+          roller bandage and more.
+        </p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="#about">About Us</a></li>
+          <li><a href="#categories">Product Categories</a></li>
+          <li><a href="#supply-chain">Supply Chain Video</a></li>
+          <li><a href="#products">Products</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a routerLink="/admin/login">Administrator Login</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li>📞 <a href="tel:+917700981660">+91 77009 81660</a></li>
+          <li>📱 Sales: <a href="tel:+917021864846">+91 70218 64846</a></li>
+          <li>
+            ✉
+            <a href="mailto:sales.mbshealthcare@gmail.com">
+              sales.mbshealthcare@gmail.com
+            </a>
+          </li>
+          <li>GST: 27ACDFM1412F1ZP</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cp">
+      © 2026 MBS Healthcare. All rights reserved. · Mfg. Lic. No. MFG/MD/2025/000201
+    </div>
+  </div>
+</footer>
+
+<!-- Request a Quote Modal -->
+@if (quoteModalOpen()) {
+  <div class="modal on" (click)="closeQuoteModal()">
+    <div
+      class="mc qc"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Request a quote"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="x" type="button" (click)="closeQuoteModal()" aria-label="Close">
+        ×
+      </button>
+      <div class="qh">
+        <div class="eyebrow">Enquiry</div>
+        <h3>Request a Quote</h3>
+        <p>Tell us what you need and our team will get back to you shortly.</p>
+      </div>
+
+      <form class="qfm" (ngSubmit)="submitQuote()" #qf="ngForm">
+        <input
+          type="text"
+          name="qwebsite"
+          [(ngModel)]="quoteForm.website"
+          tabindex="-1"
+          autocomplete="off"
+          aria-hidden="true"
+          class="hp-field"
+        />
+        <input
+          name="qname"
+          [(ngModel)]="quoteForm.name"
+          placeholder="Your name *"
+          maxlength="120"
+          required
+        />
+        <input
+          name="qphone"
+          type="tel"
+          [(ngModel)]="quoteForm.phone"
+          placeholder="Phone number *"
+          maxlength="24"
+          pattern="[0-9+\-\s()]{7,24}"
+          required
+        />
+        <input
+          name="qemail"
+          type="email"
+          [(ngModel)]="quoteForm.email"
+          placeholder="Email ID (for auto-reply confirmation) *"
+          maxlength="160"
+          required
+        />
+        <select name="qproduct" [(ngModel)]="quoteForm.product">
+          <option value="">Select product (optional)</option>
+          @for (p of productService.products(); track p.id) {
+            <option [value]="p.name">
+              {{ p.name }} ({{ p.inStock ? 'In Stock' : 'Out of Stock' }})
+            </option>
+          }
+          <option value="Other / Multiple products">Other / Multiple products</option>
+        </select>
+        <input
+          name="qqty"
+          [(ngModel)]="quoteForm.quantity"
+          placeholder="Quantity required"
+          maxlength="80"
+        />
+        <textarea
+          name="qmsg"
+          rows="3"
+          [(ngModel)]="quoteForm.message"
+          placeholder="Message / requirements"
+          maxlength="1500"
+        ></textarea>
+        <button class="btn" type="submit" [disabled]="quoteSubmitting() || !qf.valid">
+          {{ quoteSubmitting() ? 'Sending Enquiry…' : 'Submit' }}
+        </button>
+        @if (quoteStatus()) {
+          <div class="st ok" role="status">{{ quoteStatus() }}</div>
+        }
+        @if (quoteError()) {
+          <div class="st err" role="alert">{{ quoteError() }}</div>
+        }
+      </form>
+
+      <div class="qn">
+        Or call: <a href="tel:+917021864846">+91 70218 64846</a> ·
+        <a href="tel:+917700981660">+91 77009 81660</a>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Enquiry Confirmation Pop-up -->
+@if (enquiryPopupOpen()) {
+  <div
+    class="modal on"
+    id="enquiry-success-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="enquiry-success-title"
+    (click)="closeEnquiryPopup()"
+  >
+    <div class="mc success-popup" (click)="$event.stopPropagation()">
+      <button
+        class="x"
+        type="button"
+        aria-label="Close confirmation popup"
+        (click)="closeEnquiryPopup()"
+      >
+        ×
+      </button>
+      <div class="sp-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </div>
+      <h3 id="enquiry-success-title">Enquiry Submitted</h3>
+      <p class="sp-msg">{{ enquirySuccessMessage }}</p>
+      <div class="sp-actions">
+        <button type="button" class="btn" (click)="closeEnquiryPopup()">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<a
+  class="wa"
+  href="https://wa.me/917700981660?text=Hello%20MBS%20Healthcare%2C%20I%20would%20like%20to%20enquire%20about%20surgical%20dressing%20products."
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Chat with Customer Care on WhatsApp (+91 77009 81660)"
+  title="Chat with Customer Care on WhatsApp (+91 77009 81660)"
+>
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M16.01 3.2c-7.07 0-12.8 5.73-12.8 12.8 0 2.25.59 4.45 1.71 6.39L3.1 28.8l6.58-1.73a12.76 12.76 0 0 0 6.33 1.67h.01c7.07 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.64-3.75-9.05A12.71 12.71 0 0 0 16.01 3.2zm0 23.38h-.01a10.6 10.6 0 0 1-5.41-1.48l-.39-.23-3.91 1.03 1.04-3.81-.25-.39a10.6 10.6 0 0 1-1.63-5.66c0-5.85 4.76-10.61 10.61-10.61 2.83 0 5.5 1.1 7.5 3.1a10.54 10.54 0 0 1 3.1 7.5c0 5.85-4.76 10.61-10.61 10.61zm5.82-7.95c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.5-.16-.72.16-.21.32-.82 1.04-1.01 1.25-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66 0 1.57 1.14 3.09 1.3 3.3.16.21 2.25 3.44 5.45 4.82.76.33 1.35.52 1.82.67.76.24 1.46.21 2.01.13.61-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z"
+    />
+  </svg>
+</a>
