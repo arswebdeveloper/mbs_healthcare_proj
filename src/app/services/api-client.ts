@@ -1,9 +1,23 @@
 const FALLBACK_API_ORIGIN = 'http://localhost:3000';
 
+export function isLocalDevHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1'
+  );
+}
+
+export function getApiUnavailableMessage(): string {
+  if (isLocalDevHost()) {
+    return 'Cannot connect to local MBS API server (port 3000). Run "npm start" and open http://localhost:4200.';
+  }
+  return 'Live Admin API backend is not deployed yet on this domain. Please deploy Cloud Functions or enable the live cloud backend.';
+}
+
 /**
- * Calls `/api/...` through Angular dev proxy, and automatically falls back to
- * `http://localhost:3000/api/...` if `ng serve` was started without proxyConfig
- * and returned HTML (`<!doctype html>`) or 404.
+ * Calls `/api/...` on same origin, and on local dev (`localhost` / `127.0.0.1`)
+ * falls back to `http://localhost:3000/api/...` if `ng serve` returned HTML or 404.
  */
 export async function apiFetch(
   path: string,
@@ -21,7 +35,7 @@ export async function apiFetch(
 
   if (
     (isHtmlFallback || isDevServer404) &&
-    typeof window !== 'undefined' &&
+    isLocalDevHost() &&
     window.location.port !== '3000' &&
     window.location.port !== '9876'
   ) {
@@ -36,8 +50,6 @@ export async function parseApiJson<T>(resp: Response): Promise<T> {
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error(
-      'MBS API server is not reachable. Start the backend with "npm start" or "npm run server".'
-    );
+    throw new Error(getApiUnavailableMessage());
   }
 }

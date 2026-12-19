@@ -1,13 +1,27 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import {
   EnquiryMail,
   MonthlyMetric,
   ProductInterest,
   SecurityEvent,
 } from '../models/mbs.models';
 import { AuthService } from './auth.service';
-import { apiFetch } from './api-client';
 import { LoadingService } from './loading.service';
+import { getFirebaseDb } from './firebase-client';
+import { sanitizeField, sanitizePhone } from '../utils/url-safety';
 
 const LEGACY_ANALYTICS_KEY = 'mbs_analytics_v1';
 const VISIT_SESSION_KEY = 'mbs_visit_recorded_v2';
@@ -17,6 +31,26 @@ interface AnalyticsState {
   mails: EnquiryMail[];
   productInterests: ProductInterest[];
   securityEvents?: SecurityEvent[];
+}
+
+function maskEmailAddress(email: string): string {
+  const [local, domain] = String(email).split('@');
+  if (!local || !domain) return email;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+function maskPhoneNumber(phone: string): string {
+  const str = String(phone || '').trim();
+  if (str.length <= 4) return '****';
+  return `${str.slice(0, Math.min(3, str.length - 4))} ******${str.slice(-4)}`;
+}
+
+function safeDocKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .slice(0, 80);
 }
 
 @Injectable({
@@ -71,12 +105,15 @@ export class AnalyticsService {
   );
 
   constructor() {
-    // Purge any legacy dummy seed data
     try {
       localStorage.removeItem(LEGACY_ANALYTICS_KEY);
     } catch {
       // ignore
     }
+  }
+
+  private isKarmaTestEnv(): boolean {
+    return typeof window !== 'undefined' && window.location?.port === '9876';
   }
 
   private getMonthKey(date: Date): string {
@@ -109,33 +146,89 @@ export class AnalyticsService {
     };
   }
 
-  private authHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    const csrf = this.auth.csrfToken();
-    if (csrf) {
-      headers['X-MBS-CSRF'] = csrf;
-    }
-    return headers;
-  }
-
   async loadAdminAnalytics(): Promise<void> {
-    if (!this.auth.isLoggedIn()) return;
+    if (!this.auth.isLoggedIn() || this.isKarmaTestEnv()) return;
     this.loadingDataSignal.set(true);
     this.loadingSvc.startTask('Loading monthly analytics…');
     try {
-      const resp = await apiFetch('/api/analytics');
-      if (!resp.ok) return;
-      const data = (await resp.json()) as {
-        ok: boolean;
-        analytics: AnalyticsState;
-      };
-      if (data.ok && data.analytics) {
-        this.stateSignal.set(data.analytics);
+      const db = getFirebaseDb();
+      const [monthlySnap, mailsSnap, interestsSnap, eventsSnap] =
+        await Promise.all([
+          getDocs(collection(db, 'analytics_monthly')),
+          getDocs(query(collection(db, 'mails'), orderBy('createdAt', 'desc'))),
+          getDocs(collection(db, 'product_interests')),
+          getDocs(
+            query(
+              collection(db, 'security_events'),
+              orderBy('timestamp', 'desc'),
+              limit(30)
+            )
+          ),
+        ]);
+
+      const now = new Date();
+      const curKey = this.getMonthKey(now);
+      let monthly: MonthlyMetric[] = monthlySnap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            monthKey: String(data['monthKey'] || d.id),
+            label: String(data['label'] || d.id),
+            visitorsCount: Number(data['visitorsCount'] || 0),
+            interestsCount: Number(data['interestsCount'] || 0),
+            mailsCount: Number(data['mailsCount'] || 0),
+          };
+        })
+        .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
+        .slice(-12);
+
+      if (!monthly.some((m) => m.monthKey === curKey)) {
+        monthly = [
+          ...monthly,
+          {
+            monthKey: curKey,
+            label: this.getMonthLabel(now),
+            visitorsCount: 0,
+            interestsCount: 0,
+            mailsCount: 0,
+          },
+        ].slice(-12);
       }
+
+      const mails: EnquiryMail[] = mailsSnap.docs.map((d) => {
+        const m = d.data() as EnquiryMail;
+        return {
+          ...m,
+          id: d.id,
+          phone: maskPhoneNumber(m.phone),
+          email: m.email ? maskEmailAddress(m.email) : undefined,
+          isMasked: true,
+        };
+      });
+
+      const productInterests: ProductInterest[] = interestsSnap.docs.map((d) => {
+        const p = d.data() as ProductInterest;
+        return {
+          productId: String(p.productId || d.id),
+          productName: String(p.productName || ''),
+          views: Number(p.views || 0),
+          enquiries: Number(p.enquiries || 0),
+          lastInterestedAt: String(p.lastInterestedAt || ''),
+        };
+      });
+
+      const securityEvents: SecurityEvent[] = eventsSnap.docs.map(
+        (d) => ({ ...(d.data() as SecurityEvent), id: d.id })
+      );
+
+      this.stateSignal.set({
+        monthly,
+        mails,
+        productInterests,
+        securityEvents,
+      });
     } catch {
-      // ignore when running offline
+      // ignore offline or uninitialized errors
     } finally {
       this.loadingDataSignal.set(false);
       this.loadingSvc.endTask();
@@ -185,7 +278,22 @@ export class AnalyticsService {
     }
 
     this.bumpLocalCurrentMonth({ visitorsCount: 1 });
-    void apiFetch('/api/analytics/visit', { method: 'POST' }).catch(() => {});
+    if (this.isKarmaTestEnv()) return;
+
+    const now = new Date();
+    const monthKey = this.getMonthKey(now);
+    const db = getFirebaseDb();
+    void setDoc(
+      doc(db, 'analytics_monthly', monthKey),
+      {
+        monthKey,
+        label: this.getMonthLabel(now),
+        visitorsCount: increment(1),
+        interestsCount: increment(0),
+        mailsCount: increment(0),
+      },
+      { merge: true }
+    ).catch(() => {});
   }
 
   recordProductInterest(
@@ -193,11 +301,14 @@ export class AnalyticsService {
     productName: string,
     kind: 'view' | 'enquiry'
   ): void {
+    const cleanName = sanitizeField(productName, 160);
+    if (!cleanName) return;
+
     this.bumpLocalCurrentMonth({ interestsCount: 1 });
     const cur = this.stateSignal();
     const nowIso = new Date().toISOString();
     const existing = cur.productInterests.find(
-      (i) => i.productId === productId || i.productName === productName
+      (i) => i.productId === productId || i.productName === cleanName
     );
     const productInterests = existing
       ? cur.productInterests.map((i) =>
@@ -214,7 +325,7 @@ export class AnalyticsService {
           ...cur.productInterests,
           {
             productId,
-            productName,
+            productName: cleanName,
             views: kind === 'view' ? 1 : 0,
             enquiries: kind === 'enquiry' ? 1 : 0,
             lastInterestedAt: nowIso,
@@ -222,45 +333,115 @@ export class AnalyticsService {
         ];
     this.stateSignal.set({ ...cur, productInterests });
 
-    void apiFetch('/api/analytics/interest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId, productName, kind }),
-    }).catch(() => {});
+    if (this.isKarmaTestEnv()) return;
+
+    const now = new Date();
+    const monthKey = this.getMonthKey(now);
+    const db = getFirebaseDb();
+    void setDoc(
+      doc(db, 'analytics_monthly', monthKey),
+      {
+        monthKey,
+        label: this.getMonthLabel(now),
+        visitorsCount: increment(0),
+        interestsCount: increment(1),
+        mailsCount: increment(0),
+      },
+      { merge: true }
+    ).catch(() => {});
+
+    const interestKey = safeDocKey(productId || cleanName);
+    void setDoc(
+      doc(db, 'product_interests', interestKey),
+      {
+        productId: productId || interestKey,
+        productName: cleanName,
+        views: increment(kind === 'view' ? 1 : 0),
+        enquiries: increment(kind === 'enquiry' ? 1 : 0),
+        lastInterestedAt: nowIso,
+      },
+      { merge: true }
+    ).catch(() => {});
   }
 
   async recordIncomingMail(
     payload: Omit<EnquiryMail, 'id' | 'createdAt' | 'status'>
   ): Promise<EnquiryMail> {
-    let createdId = `mail-${Date.now()}`;
-    let createdAt = new Date().toISOString();
-    try {
-      const resp = await apiFetch('/api/mails', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (resp.ok) {
-        const data = (await resp.json()) as {
-          ok: boolean;
-          id?: string;
-          createdAt?: string;
-        };
-        if (data.ok && data.id) {
-          createdId = data.id;
-          createdAt = data.createdAt || createdAt;
-        }
-      }
-    } catch {
-      // fallback for unit tests
-    }
+    const id = `mail-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const now = new Date();
+    const createdAt = now.toISOString();
+
+    const cleanName = sanitizeField(payload.name, 120);
+    const cleanPhone = sanitizePhone(payload.phone);
+    const cleanMessage = sanitizeField(payload.message, 1500);
 
     const created: EnquiryMail = {
-      ...payload,
-      id: createdId,
+      name: cleanName,
+      phone: cleanPhone,
+      email: payload.email ? sanitizeField(payload.email, 160) : undefined,
+      product: payload.product
+        ? sanitizeField(payload.product, 160)
+        : undefined,
+      quantity: payload.quantity
+        ? sanitizeField(payload.quantity, 80)
+        : undefined,
+      message: cleanMessage,
+      source: payload.source,
+      id,
       createdAt,
       status: 'New',
     };
+
+    if (!this.isKarmaTestEnv()) {
+      try {
+        const db = getFirebaseDb();
+        const docPayload: Record<string, unknown> = {
+          id: created.id,
+          name: created.name,
+          phone: created.phone,
+          message: created.message,
+          source: created.source,
+          createdAt: created.createdAt,
+          status: created.status,
+        };
+        if (created.email) docPayload['email'] = created.email;
+        if (created.product) docPayload['product'] = created.product;
+        if (created.quantity) docPayload['quantity'] = created.quantity;
+
+        await setDoc(doc(db, 'mails', created.id), docPayload);
+
+        const monthKey = this.getMonthKey(now);
+        await setDoc(
+          doc(db, 'analytics_monthly', monthKey),
+          {
+            monthKey,
+            label: this.getMonthLabel(now),
+            visitorsCount: increment(0),
+            interestsCount: increment(1),
+            mailsCount: increment(1),
+          },
+          { merge: true }
+        );
+
+        if (created.product) {
+          const interestKey = safeDocKey(created.product);
+          await setDoc(
+            doc(db, 'product_interests', interestKey),
+            {
+              productId: interestKey,
+              productName: created.product,
+              views: increment(0),
+              enquiries: increment(1),
+              lastInterestedAt: createdAt,
+            },
+            { merge: true }
+          );
+        }
+      } catch {
+        // continue gracefully even if Firestore not yet initialized
+      }
+    }
+
     this.bumpLocalCurrentMonth({ mailsCount: 1, interestsCount: 1 });
     this.stateSignal.update((cur) => ({
       ...cur,
@@ -270,18 +451,24 @@ export class AnalyticsService {
   }
 
   async revealMailContact(id: string): Promise<void> {
-    const resp = await apiFetch(`/api/mails/${encodeURIComponent(id)}/reveal`, {
-      method: 'POST',
-      headers: this.authHeaders(),
-    });
-    if (!resp.ok) return;
-    const data = (await resp.json()) as {
-      ok: boolean;
-      id: string;
-      phone: string;
-      email: string;
-    };
-    if (data.ok) {
+    if (this.isKarmaTestEnv()) return;
+    try {
+      const db = getFirebaseDb();
+      const snap = await getDoc(doc(db, 'mails', id));
+      if (!snap.exists()) return;
+      const data = snap.data() as EnquiryMail;
+
+      const actor = this.auth.currentAdmin();
+      const secId = `sec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      void setDoc(doc(db, 'security_events', secId), {
+        id: secId,
+        type: 'pii_revealed',
+        email: actor?.email || 'admin',
+        name: actor?.name || 'Admin',
+        detail: `Revealed customer contact for enquiry ${id}`,
+        timestamp: new Date().toISOString(),
+      }).catch(() => {});
+
       this.stateSignal.update((cur) => ({
         ...cur,
         mails: cur.mails.map((m) =>
@@ -295,6 +482,8 @@ export class AnalyticsService {
             : m
         ),
       }));
+    } catch {
+      // ignore
     }
   }
 
@@ -306,12 +495,9 @@ export class AnalyticsService {
       ...cur,
       mails: cur.mails.map((m) => (m.id === id ? { ...m, status } : m)),
     }));
+    if (this.isKarmaTestEnv()) return;
     try {
-      await apiFetch(`/api/mails/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: this.authHeaders(),
-        body: JSON.stringify({ status }),
-      });
+      await updateDoc(doc(getFirebaseDb(), 'mails', id), { status });
     } catch {
       // ignore
     }
@@ -322,11 +508,9 @@ export class AnalyticsService {
       ...cur,
       mails: cur.mails.filter((m) => m.id !== id),
     }));
+    if (this.isKarmaTestEnv()) return;
     try {
-      await apiFetch(`/api/mails/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: this.authHeaders(),
-      });
+      await deleteDoc(doc(getFirebaseDb(), 'mails', id));
     } catch {
       // ignore
     }

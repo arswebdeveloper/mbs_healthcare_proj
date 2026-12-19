@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core';
-import { apiFetch, parseApiJson } from './api-client';
+import {
+  apiFetch,
+  getApiUnavailableMessage,
+  parseApiJson,
+} from './api-client';
 
 interface HandshakeResponse {
   keyId: string;
@@ -105,14 +109,10 @@ export class CryptoService {
     try {
       hsResp = await apiFetch('/api/auth/handshake');
     } catch {
-      throw new Error(
-        'Cannot connect to MBS API server (port 3000). Please run "npm start" or "npm run server".'
-      );
+      throw new Error(getApiUnavailableMessage());
     }
     if (!hsResp.ok) {
-      throw new Error(
-        'Cannot reach MBS API server (port 3000). Please run "npm start" or "npm run server".'
-      );
+      throw new Error(getApiUnavailableMessage());
     }
     const hs = await parseApiJson<HandshakeResponse>(hsResp);
 
