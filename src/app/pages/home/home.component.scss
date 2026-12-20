@@ -379,8 +379,28 @@ nav a:hover,
   font-weight: 800;
 }
 
-.hero h1 span {
-  color: var(--gold);
+.hero h1 span,
+.hero h1 .hero-highlight {
+  position: relative;
+  display: inline-block;
+  color: #fbbf24;
+  background: linear-gradient(120deg, #ffe29f 0%, #fbbf24 48%, #ff7a45 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 4px;
+}
+
+.hero h1 .hero-highlight::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24 0%, #ff7a45 65%, rgba(255, 122, 69, 0.15) 100%);
+  box-shadow: 0 2px 12px rgba(251, 191, 36, 0.45);
 }
 
 .hero p {
