@@ -268,4 +268,31 @@ describe('MBS Healthcare App & Security Tests', () => {
     comp.generateInitialPassword();
     expect(comp.newUserPolicy().valid).toBeTrue();
   });
+
+  it('should update hero intro copy and apply dynamic SEO metadata per route', async () => {
+    const { SeoService } = await import('./services/seo.service');
+    const homeFix = TestBed.createComponent(HomeComponent);
+    homeFix.detectChanges();
+    const text = (homeFix.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Trusted Manufacturer & Exporter of Surgical Dressings in Mumbai');
+    expect(text).toContain('manufactured from Sch F-II absorbent gauze.');
+    expect(text).not.toContain('with strict quality inspection before every dispatch.');
+
+    const seo = TestBed.inject(SeoService);
+    seo.applyForRoute('/admin/login');
+    expect(document.title).toBe('Administrator Login | MBS Healthcare');
+    expect(
+      document
+        .querySelector('meta[name="robots"]')
+        ?.getAttribute('content')
+    ).toBe('noindex, nofollow');
+
+    seo.applyForRoute('/');
+    expect(document.title).toBe('MBS Healthcare | Healthcare Products & Solutions');
+    expect(
+      document
+        .querySelector('meta[name="robots"]')
+        ?.getAttribute('content')
+    ).toContain('index, follow');
+  });
 });

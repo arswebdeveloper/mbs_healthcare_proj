@@ -138,7 +138,7 @@
               class="btn"
               href="https://www.google.com/maps/search/?api=1&query=MBS+Healthcare+City+Commercial+Complex+Arif+Compound+Dahisar+Naka+Thane+400612"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
               Google Maps
             </a>
@@ -146,7 +146,7 @@
               class="btn o2"
               href="https://maps.apple.com/?q=MBS%20Healthcare%20City%20Commercial%20Complex%20Dahisar%20Naka%20Thane%20400612"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
               Apple Maps
             </a>
@@ -170,7 +170,7 @@
       <p>
         Making reliable surgical dressings accessible to hospitals, nursing homes,
         distributors and medical stores — manufactured from Sch F-II absorbent
-        gauze with strict quality inspection before every dispatch.
+        gauze.
       </p>
       <div class="cta">
         <a class="btn" href="#products">Explore Products →</a>
@@ -264,7 +264,11 @@
           tabindex="0"
           (keydown.enter)="selectCategoryAndScroll(cat.name)"
         >
-          <img [src]="cat.image" [alt]="cat.name" loading="lazy" />
+          <img
+            [src]="cat.image"
+            [alt]="cat.name + ' — MBS Healthcare India surgical dressing range'"
+            loading="lazy"
+          />
           <div class="cat-frost">
             <span class="cat-arrow">→</span>
             <h3>{{ cat.name }}</h3>
@@ -448,7 +452,11 @@
           <div class="card" (click)="openProductModal(p)">
             <div class="ph">
               @if (p.images.length > 0) {
-                <img loading="lazy" [src]="p.images[0]" [alt]="p.name" />
+                <img
+                  loading="lazy"
+                  [src]="p.images[0]"
+                  [alt]="p.name + ' — MBS Healthcare medical dressing'"
+                />
               } @else {
                 <svg
                   viewBox="0 0 64 64"
@@ -477,7 +485,7 @@
               <!-- Reference-style dark frosted hover reveal -->
               <div class="hover-veil">
                 <span class="veil-cat">{{ p.category }}</span>
-                <h4>{{ p.name }}</h4>
+                <div class="veil-title">{{ p.name }}</div>
                 <div class="veil-actions">
                   <span class="veil-btn">Quick View →</span>
                 </div>
@@ -623,7 +631,7 @@
         @for (c of productService.clients; track c.name + '-a') {
           <div class="ct" [class.wide]="c.wide" [title]="c.name">
             @if (c.image) {
-              <img [src]="c.image" [alt]="c.name" />
+              <img [src]="c.image" [alt]="c.name + ' — MBS Healthcare partner hospital'" loading="lazy" />
             } @else {
               <span>{{ c.name }}</span>
             }
@@ -632,7 +640,7 @@
         @for (c of productService.clients; track c.name + '-b') {
           <div class="ct" [class.wide]="c.wide" [title]="c.name">
             @if (c.image) {
-              <img [src]="c.image" [alt]="c.name" />
+              <img [src]="c.image" [alt]="c.name + ' — MBS Healthcare partner hospital'" loading="lazy" />
             } @else {
               <span>{{ c.name }}</span>
             }
@@ -932,7 +940,7 @@
         </p>
       </div>
       <div>
-        <h4>Quick Links</h4>
+        <h3>Quick Links</h3>
         <ul>
           <li><a href="#about">About Us</a></li>
           <li><a href="#categories">Product Categories</a></li>
@@ -943,7 +951,7 @@
         </ul>
       </div>
       <div>
-        <h4>Contact</h4>
+        <h3>Contact</h3>
         <ul>
           <li>📞 <a href="tel:+917700981660">+91 77009 81660</a></li>
           <li>📱 Sales: <a href="tel:+917021864846">+91 70218 64846</a></li>
