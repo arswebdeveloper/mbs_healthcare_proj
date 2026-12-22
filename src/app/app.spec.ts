@@ -316,6 +316,7 @@ describe('MBS Healthcare App & Security Tests', () => {
     const tr = TestBed.inject(TranslateService);
     expect(tr.languages.some((l) => l.code === 'hi' && l.label === 'Hindi')).toBeTrue();
     expect(tr.languages.some((l) => l.code === 'ar' && l.label === 'Arabic')).toBeTrue();
+    expect(tr.hasComboOption('hi')).toBeFalse();
     const langBtn = el.querySelector('.lang-btn') as HTMLButtonElement;
     expect(langBtn).toBeTruthy();
     langBtn.click();

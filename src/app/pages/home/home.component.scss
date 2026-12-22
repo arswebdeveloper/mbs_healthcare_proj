@@ -227,6 +227,12 @@ nav a:hover,
   white-space: nowrap;
 }
 
+.phone-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .pd {
   display: none;
   position: absolute;
@@ -242,9 +248,23 @@ nav a:hover,
   z-index: 15;
 }
 
-.hc.open .pd,
-.hc:hover .pd {
+.pd::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
+}
+
+.hc.open .pd {
   display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-wrap:hover .pd {
+    display: block;
+  }
 }
 
 .pd a {
@@ -1959,6 +1979,9 @@ footer .dev-credit a:hover {
     margin-left: auto;
     position: static;
     gap: 8px;
+  }
+  .phone-wrap {
+    position: static;
   }
   .theme-toggle-btn {
     width: 34px;

@@ -241,8 +241,39 @@ select:focus {
   pointer-events: none;
 }
 
-.goog-te-banner-frame.skiptranslate {
-  max-width: 100vw !important;
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+iframe.VIpgJd-ZVi9od-ORHb-OEVmcd {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
+
+body {
+  top: 0 !important;
+  position: static !important;
+}
+
+/* Preserve word spacing around inline-block hero highlight after Google Translate wraps text in <font> */
+html.translated-ltr .hero h1 .hero-highlight,
+html.translated-rtl .hero h1 .hero-highlight,
+.hero h1 font + .hero-highlight {
+  margin-inline: 0.22em;
+}
+
+/* Prevent Google Translate's hover original-text popup from blocking mobile UI */
+#goog-gt-tt,
+.goog-tooltip,
+.goog-tooltip:hover,
+.VIpgJd-yAWNEb-hvhgNd,
+.VIpgJd-yAWNEb-hvhgNd-IuizWc {
+  display: none !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  box-shadow: none !important;
 }
 
 .lang-wrap {
