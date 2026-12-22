@@ -17,6 +17,7 @@ import { AnalyticsService } from '../../services/analytics.service';
 import { ThemeService } from '../../services/theme.service';
 import { EmailJsService } from '../../services/emailjs.service';
 import { AuthService } from '../../services/auth.service';
+import { TranslateService } from '../../services/translate.service';
 import { Product } from '../../models/mbs.models';
 import { SupplyChainAnimationComponent } from '../../components/supply-chain-animation/supply-chain-animation.component';
 import { sanitizeField, sanitizePhone } from '../../utils/url-safety';
@@ -44,6 +45,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly productService = inject(ProductService);
   readonly analytics = inject(AnalyticsService);
   readonly themeService = inject(ThemeService);
+  readonly translate = inject(TranslateService);
   private readonly emailJs = inject(EmailJsService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -195,6 +197,18 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     this.callMenuOpen.set(false);
     this.locationOpen.set(false);
     this.productsMenuOpen.set(false);
+    this.translate.menuOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(ev: MouseEvent): void {
+    const target = ev.target as HTMLElement | null;
+    if (this.translate.menuOpen() && !target?.closest('.lang-wrap')) {
+      this.translate.menuOpen.set(false);
+    }
+    if (this.callMenuOpen() && !target?.closest('.hc')) {
+      this.callMenuOpen.set(false);
+    }
   }
 
   ngOnInit(): void {
@@ -234,6 +248,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.translate.initGoogleTranslate('google_translate_element');
     const targets: Element[] = Array.from(
       this.hostEl.nativeElement.querySelectorAll('.reveal-on-scroll')
     );

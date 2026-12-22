@@ -56,6 +56,58 @@
       </nav>
 
       <div class="hc" [class.open]="callMenuOpen()">
+        <div class="lang-wrap notranslate">
+          <button
+            type="button"
+            class="lang-btn"
+            [class.active]="translate.activeLangCode() !== 'en'"
+            [attr.aria-expanded]="translate.menuOpen()"
+            aria-label="Translate website language"
+            (click)="translate.menuOpen.set(!translate.menuOpen()); callMenuOpen.set(false)"
+          >
+            <svg class="g-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.28v3.1A11.99 11.99 0 0 0 12 24z" />
+              <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1z" />
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.28 6.62l4 3.1c.95-2.85 3.6-4.97 6.72-4.97z" />
+            </svg>
+            <span class="lang-label-full">{{ translate.currentLanguage().label }}</span>
+            <span class="lang-label-short">{{ translate.currentLanguage().short }}</span>
+            <span class="lang-caret" aria-hidden="true">▾</span>
+          </button>
+
+          @if (translate.menuOpen()) {
+            <div class="lang-menu" role="menu" aria-label="Select website language">
+              <div class="lang-menu-head">
+                <span>🌐 Translate Site</span>
+                @if (translate.activeLangCode() !== 'en') {
+                  <button
+                    type="button"
+                    class="lang-reset"
+                    (click)="translate.selectLanguage('en')"
+                  >
+                    Show Original
+                  </button>
+                }
+              </div>
+              <div class="lang-grid">
+                @for (lang of translate.languages; track lang.code) {
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="lang-item"
+                    [class.on]="translate.activeLangCode() === lang.code"
+                    (click)="translate.selectLanguage(lang.code)"
+                  >
+                    <span class="lang-chev">›</span>
+                    <span>{{ lang.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
         <button
           class="ph2"
           type="button"
@@ -144,6 +196,7 @@
         </div>
       }
     </div>
+    <div id="google_translate_element" class="gt-hidden-host" aria-hidden="true"></div>
   </header>
 </div>
 
@@ -327,11 +380,11 @@
         <dt>Business</dt>
         <dd>Manufacturing, Wholesale &amp; Retail</dd>
         <dt>GST No.</dt>
-        <dd>27ACDFM1412F1ZP</dd>
+        <dd class="notranslate">27ACDFM1412F1ZP</dd>
         <dt>IEC</dt>
-        <dd>ACDFM1412F</dd>
+        <dd class="notranslate">ACDFM1412F</dd>
         <dt>Licence</dt>
-        <dd>MFG/MD/2025/000201</dd>
+        <dd class="notranslate">MFG/MD/2025/000201</dd>
       </dl>
     </div>
   </div>

@@ -311,5 +311,15 @@ describe('MBS Healthcare App & Security Tests', () => {
       'https://aslam-shaikh-portfolio.web.app'
     );
     expect(arsLink.getAttribute('rel')).toContain('noopener noreferrer');
+
+    const { TranslateService } = await import('./services/translate.service');
+    const tr = TestBed.inject(TranslateService);
+    expect(tr.languages.some((l) => l.code === 'hi' && l.label === 'Hindi')).toBeTrue();
+    expect(tr.languages.some((l) => l.code === 'ar' && l.label === 'Arabic')).toBeTrue();
+    const langBtn = el.querySelector('.lang-btn') as HTMLButtonElement;
+    expect(langBtn).toBeTruthy();
+    langBtn.click();
+    homeFix.detectChanges();
+    expect(el.querySelectorAll('.lang-item').length).toBeGreaterThanOrEqual(20);
   });
 });
