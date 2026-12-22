@@ -294,5 +294,22 @@ describe('MBS Healthcare App & Security Tests', () => {
         .querySelector('meta[name="robots"]')
         ?.getAttribute('content')
     ).toContain('index, follow');
+
+    const { ThemeService } = await import('./services/theme.service');
+    const themeSvc = TestBed.inject(ThemeService);
+    expect(themeSvc.theme()).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    const el = homeFix.nativeElement as HTMLElement;
+    expect(el.querySelector('.theme-toggle-btn')).toBeNull();
+    const arsLink = el.querySelector(
+      'footer .dev-credit a'
+    ) as HTMLAnchorElement;
+    expect(arsLink).toBeTruthy();
+    expect(arsLink.textContent?.trim()).toBe('ARS Tech Team');
+    expect(arsLink.getAttribute('href')).toBe(
+      'https://aslam-shaikh-portfolio.web.app'
+    );
+    expect(arsLink.getAttribute('rel')).toContain('noopener noreferrer');
   });
 });

@@ -6,44 +6,20 @@ const THEME_KEY = 'mbs_theme_pref_v1';
   providedIn: 'root',
 })
 export class ThemeService {
-  readonly theme = signal<'light' | 'dark'>(this.detectInitialTheme());
+  readonly theme = signal<'light'>('light');
 
   constructor() {
-    this.applyTheme(this.theme());
-  }
-
-  private detectInitialTheme(): 'light' | 'dark' {
     try {
-      const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'light' || saved === 'dark') {
-        return saved;
-      }
+      localStorage.removeItem(THEME_KEY);
     } catch {
       // ignore
     }
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
-    return 'light';
+    this.applyLightTheme();
   }
 
-  toggleTheme(): void {
-    const next = this.theme() === 'dark' ? 'light' : 'dark';
-    this.theme.set(next);
-    this.applyTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // ignore
-    }
-  }
-
-  private applyTheme(mode: 'light' | 'dark'): void {
+  private applyLightTheme(): void {
     if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', mode);
+      document.documentElement.setAttribute('data-theme', 'light');
     }
   }
 }

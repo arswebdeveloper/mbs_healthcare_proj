@@ -1893,6 +1893,21 @@ footer .cp {
   padding-top: 16px;
   text-align: center;
   font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+footer .dev-credit a {
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+footer .dev-credit a:hover {
+  color: #ffffff;
 }
 
 .wa {

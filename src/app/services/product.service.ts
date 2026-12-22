@@ -14,9 +14,40 @@ import { ClientHospital, Product } from '../models/mbs.models';
 import { AuthService } from './auth.service';
 import { LoadingService } from './loading.service';
 import { getFirebaseDb } from './firebase-client';
+import { FIREBASE_WEB_CONFIG } from '../config/firebase.config';
 
 const LEGACY_PRODUCTS_KEY = 'mbs_products_v1';
 const PRODUCTS_CACHE_KEY = 'mbs_products_catalog_v2';
+const FIRESTORE_PRODUCTS_REST_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_WEB_CONFIG.projectId}/databases/(default)/documents/products?pageSize=200`;
+
+interface RestValue {
+  stringValue?: string;
+  booleanValue?: boolean;
+  arrayValue?: { values?: RestValue[] };
+  mapValue?: { fields?: Record<string, RestValue> };
+}
+
+function parseRestProduct(docId: string, fields: Record<string, RestValue>): Product {
+  const arrStr = (v?: RestValue) =>
+    (v?.arrayValue?.values || []).map((x) => x.stringValue || '').filter(Boolean);
+  const specs = (fields['specs']?.arrayValue?.values || []).map((x) => ({
+    label: x.mapValue?.fields?.['label']?.stringValue || '',
+    value: x.mapValue?.fields?.['value']?.stringValue || '',
+  }));
+  return {
+    id: fields['id']?.stringValue || docId,
+    name: fields['name']?.stringValue || '',
+    category: fields['category']?.stringValue || 'Medical Gauze',
+    price: null,
+    unit: fields['unit']?.stringValue || 'Pack',
+    description: fields['description']?.stringValue || '',
+    specs,
+    features: arrStr(fields['features']),
+    images: arrStr(fields['images']),
+    inStock: Boolean(fields['inStock']?.booleanValue),
+    updatedAt: fields['updatedAt']?.stringValue || '',
+  };
+}
 
 @Injectable({
   providedIn: 'root',
@@ -115,27 +146,57 @@ export class ProductService {
     await batch.commit();
   }
 
+  private async fetchProductsRestFallback(): Promise<Product[]> {
+    const resp = await fetch(FIRESTORE_PRODUCTS_REST_URL, { cache: 'no-store' });
+    if (!resp.ok) return [];
+    const payload = (await resp.json()) as {
+      documents?: Array<{ name: string; fields?: Record<string, RestValue> }>;
+    };
+    return (payload.documents || [])
+      .map((d) =>
+        parseRestProduct(d.name.split('/').pop() || '', d.fields || {})
+      )
+      .filter((p) => Boolean(p.name));
+  }
+
   async refreshFromServer(): Promise<void> {
     if (this.isKarmaTestEnv()) return;
     this.loadingProductsSignal.set(true);
     try {
-      const db = getFirebaseDb();
-      let snap = await getDocs(collection(db, 'products'));
-      if (snap.empty && this.auth.isLoggedIn()) {
-        await this.ensureCatalogSeededInFirestore();
-        snap = await getDocs(collection(db, 'products'));
+      let loaded: Product[] = [];
+      try {
+        const db = getFirebaseDb();
+        let snap = await Promise.race([
+          getDocs(collection(db, 'products')),
+          new Promise<never>((_, rej) =>
+            setTimeout(() => rej(new Error('TIMEOUT')), 5500)
+          ),
+        ]);
+        if (snap.empty && this.auth.isLoggedIn()) {
+          await this.ensureCatalogSeededInFirestore();
+          snap = await getDocs(collection(db, 'products'));
+        }
+        if (!snap.empty) {
+          loaded = snap.docs.map((d) => ({
+            ...(d.data() as Product),
+            id: d.id,
+            price: null,
+          }));
+        }
+      } catch {
+        // Fall back to direct HTTPS Firestore REST fetch if SDK WebChannel stalls on mobile
+        loaded = await this.fetchProductsRestFallback();
       }
-      if (!snap.empty) {
-        const loaded = snap.docs
-          .map((d) => ({ ...(d.data() as Product), id: d.id, price: null }))
-          .sort((a, b) =>
-            String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
-          );
+
+      if (loaded.length > 0) {
+        loaded.sort((a, b) =>
+          String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+        );
         this.productsSignal.set(loaded);
         this.persistLocalCache(loaded);
       }
     } catch {
-      // keep cached/fallback catalog when offline or before Firestore DB is created
+      // keep cached/fallback catalog when offline
     } finally {
       this.loadingProductsSignal.set(false);
     }

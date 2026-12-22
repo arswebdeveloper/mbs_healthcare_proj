@@ -57,16 +57,6 @@
 
       <div class="hc" [class.open]="callMenuOpen()">
         <button
-          type="button"
-          class="theme-toggle-btn"
-          (click)="themeService.toggleTheme()"
-          [attr.aria-label]="'Switch to ' + (themeService.theme() === 'dark' ? 'light' : 'dark') + ' theme'"
-          title="Switch Light / Dark Theme"
-        >
-          {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
-        </button>
-
-        <button
           class="ph2"
           type="button"
           (click)="callMenuOpen.set(!callMenuOpen())"
@@ -966,7 +956,16 @@
       </div>
     </div>
     <div class="cp">
-      © 2026 MBS Healthcare. All rights reserved. · Mfg. Lic. No. MFG/MD/2025/000201
+      <span>© 2026 MBS Healthcare. All rights reserved. · Mfg. Lic. No. MFG/MD/2025/000201</span>
+      <span class="dev-credit">
+        · Developed by
+        <a
+          href="https://aslam-shaikh-portfolio.web.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          >ARS Tech Team</a
+        >
+      </span>
     </div>
   </div>
 </footer>

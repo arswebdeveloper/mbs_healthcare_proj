@@ -92,15 +92,6 @@
         </span>
       </div>
       <div class="topbar-actions">
-        <button
-          type="button"
-          class="theme-btn"
-          (click)="themeService.toggleTheme()"
-          [attr.aria-label]="'Switch to ' + (themeService.theme() === 'dark' ? 'light' : 'dark') + ' theme'"
-          title="Toggle Light / Dark Theme"
-        >
-          {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
-        </button>
         <a routerLink="/" class="btn o2 sm-btn">Public Site</a>
         <button type="button" class="btn sm-btn" (click)="logout()">
           Logout
