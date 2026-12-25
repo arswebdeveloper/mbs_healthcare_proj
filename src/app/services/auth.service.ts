@@ -857,17 +857,40 @@ export class AuthService {
 
     this.loading.startTask('Updating user details…');
     try {
-      const db = getFirebaseDb();
-      const ref = doc(db, 'admin_users', normalizeEmailInput(id));
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
+      const cleanId = normalizeEmailInput(id);
+      const d = await this.readAdminDoc(cleanId);
+      if (!d) {
         throw new Error('User not found.');
       }
-      const d = snap.data() as StoredAdminDoc;
-      await updateDoc(ref, {
-        name: cleanName,
-        role: cleanRole,
-      });
+
+      try {
+        const db = getFirebaseDb();
+        const ref = doc(db, 'admin_users', cleanId);
+        await withTimeout(
+          updateDoc(ref, {
+            name: cleanName,
+            role: cleanRole,
+          }),
+          5500
+        );
+      } catch {
+        const resp = await fetch(
+          `${FIRESTORE_REST_BASE}/admin_users/${encodeURIComponent(cleanId)}?updateMask.fieldPaths=name&updateMask.fieldPaths=role`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fields: {
+                name: { stringValue: cleanName },
+                role: { stringValue: cleanRole },
+              },
+            }),
+          }
+        );
+        if (!resp.ok) {
+          throw new Error('Unable to update user details.');
+        }
+      }
 
       const current = this.currentAdmin();
       if (current && normalizeEmailInput(current.email) === normalizeEmailInput(d.email)) {
@@ -882,7 +905,7 @@ export class AuthService {
       }
 
       return {
-        id: snap.id,
+        id: d.id || cleanId,
         name: cleanName,
         email: d.email,
         role: cleanRole,

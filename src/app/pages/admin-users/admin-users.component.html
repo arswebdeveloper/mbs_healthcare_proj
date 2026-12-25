@@ -48,6 +48,7 @@
       <label class="field">
         <span>Role</span>
         <select name="urole" [(ngModel)]="newUser.role">
+          <option value="Super Admin">Super Admin</option>
           <option value="Admin">Admin</option>
           <option value="Manager">Product Manager</option>
           <option value="Sales">Sales Coordinator</option>
@@ -143,7 +144,7 @@
                 <td>
                   <strong>{{ u.name }}</strong>
                   @if (u.isPrimary) {
-                    <span class="primary-badge">Super Admin</span>
+                    <span class="primary-badge">Primary</span>
                   }
                 </td>
                 <td>{{ u.email }}</td>
