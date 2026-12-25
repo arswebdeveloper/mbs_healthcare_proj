@@ -66,6 +66,11 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
     evaluatePasswordPolicy(this.resetPasswordSignal())
   );
 
+  // Edit user modal (username & role)
+  readonly editTarget = signal<AdminAccessUser | null>(null);
+  readonly editName = signal('');
+  readonly editRole = signal('Admin');
+
   newUser = {
     name: '',
     email: '',
@@ -146,6 +151,9 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.editTarget()) {
+      this.closeEditModal();
+    }
     if (this.resetTarget()) {
       this.closeResetModal();
     }
@@ -165,6 +173,50 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   generateResetPassword(): void {
     this.resetPasswordSignal.set(createRandomStrongPassword());
     this.showResetPassword.set(true);
+  }
+
+  openEditModal(user: AdminAccessUser): void {
+    this.editTarget.set(user);
+    this.editName.set(user.name);
+    this.editRole.set(user.role || 'Admin');
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeEditModal(): void {
+    this.editTarget.set(null);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
+  async confirmEditUser(): Promise<void> {
+    const target = this.editTarget();
+    if (!target) return;
+    const cleanName = this.editName().trim();
+    const cleanRole = this.editRole().trim() || 'Admin';
+    if (!cleanName) {
+      this.errorMessage.set('Username / Full Name is required.');
+      return;
+    }
+
+    this.errorMessage.set('');
+    try {
+      const updated = await this.auth.updateAccessUser(target.id, {
+        name: cleanName,
+        role: cleanRole,
+      });
+      this.users.update((list) =>
+        list.map((u) => (u.id === updated.id ? updated : u))
+      );
+      this.closeEditModal();
+      this.showToast(`Updated ${updated.name} (${updated.role}).`);
+    } catch (err) {
+      this.errorMessage.set(
+        err instanceof Error ? err.message : 'Unable to update user details.'
+      );
+    }
   }
 
   openResetModal(user: AdminAccessUser): void {

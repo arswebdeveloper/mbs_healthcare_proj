@@ -49,6 +49,7 @@
         <a href="#supply-chain" (click)="closeMobileMenu()">Supply Chain</a>
         <a href="#clients" (click)="closeMobileMenu()">Clients</a>
         <a href="#facility" (click)="closeMobileMenu()">Facility</a>
+        <a href="#faq" (click)="closeMobileMenu()">FAQ</a>
         <a href="#contact" (click)="closeMobileMenu()">Contact</a>
         <button type="button" class="btn quote-nav-btn" (click)="openQuoteModal()">
           Get a Quote
@@ -792,6 +793,39 @@
   </div>
 </section>
 
+<!-- FAQ -->
+<section id="faq" class="reveal-on-scroll">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">FAQ</div>
+      <h2>Frequently Asked Questions</h2>
+      <p class="lead">
+        Quick answers about our website, surgical dressing products, certifications,
+        bulk orders, and enquiries.
+      </p>
+    </div>
+
+    <div class="faq-list">
+      @for (item of faqItems; track item.q; let i = $index) {
+        <div class="faq-item" [class.open]="openFaqIndex() === i">
+          <button
+            type="button"
+            class="faq-q"
+            [attr.aria-expanded]="openFaqIndex() === i"
+            (click)="toggleFaq(i)"
+          >
+            <span>{{ item.q }}</span>
+            <span class="faq-ico" aria-hidden="true">{{ openFaqIndex() === i ? '−' : '+' }}</span>
+          </button>
+          @if (openFaqIndex() === i) {
+            <div class="faq-a">{{ item.a }}</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
 <!-- Contact -->
 <section id="contact" class="reveal-on-scroll">
   <div class="wrap">
@@ -990,6 +1024,7 @@
           <li><a href="#categories">Product Categories</a></li>
           <li><a href="#supply-chain">Supply Chain Video</a></li>
           <li><a href="#products">Products</a></li>
+          <li><a href="#faq">FAQ</a></li>
           <li><a href="#contact">Contact</a></li>
           <li><a routerLink="/admin/login">Administrator Login</a></li>
         </ul>

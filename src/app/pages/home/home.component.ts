@@ -179,6 +179,42 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly enquirySuccessMessage =
     'Thank you for contacting MBS Healthcare! Your enquiry has been submitted successfully. Our team will contact you shortly.';
 
+  readonly openFaqIndex = signal<number | null>(0);
+  readonly faqItems: { q: string; a: string }[] = [
+    {
+      q: 'What surgical dressing products does MBS Healthcare manufacture and supply?',
+      a: 'We manufacture and supply 31+ hospital-grade surgical dressings including Sch F-II absorbent gauze cloth, sterile gauze swabs, theatre gauze, X-ray detectable gauze, gamjee rolls & pads, abdominal mops, cotton roller bandages, SMS wrapping sheets, and medical disposables.',
+    },
+    {
+      q: 'Are MBS Healthcare products licensed and quality certified?',
+      a: 'Yes. We operate under Manufacturing License MFG/MD/2025/000201 with ISO 13485:2016 certification, CE marking, MD-5 Class A & B compliance, and Sch F-II absorbent gauze quality standards.',
+    },
+    {
+      q: 'How can I request a price quote or place a bulk enquiry on this website?',
+      a: 'Click "Get a Quote" in the top navigation bar, open any product card and click "Enquire / Ask Price", or fill out the Enquiry form in the Contact section. Our sales team responds promptly with bulk and export quotations.',
+    },
+    {
+      q: 'Do you support bulk hospital orders, custom sizes, and export packaging?',
+      a: 'Yes. We supply hospitals, clinics, distributors, and exporters with flexible quantities, custom ply/size configurations, and sterilization-grade pouches labelled with batch number, MFG, and EXP dates.',
+    },
+    {
+      q: 'Where is MBS Healthcare located and what are your working hours?',
+      a: 'Our facility is located at 109, 1st Floor, City Commercial Complex, Arif Compound, S. No. 65, Dahisar Naka, Taloja Panvel Road, Thane – 400612, Maharashtra, India. We are open Monday to Saturday, 9:00 AM – 6:00 PM (Sunday closed).',
+    },
+    {
+      q: 'How can I reach Customer Care or Sales directly?',
+      a: 'You can call Customer Care at +91 77009 81660 / +91 77009 81661, Sales at +91 70218 64846, chat via the WhatsApp button at the bottom-right, or email sales.mbshealthcare@gmail.com.',
+    },
+    {
+      q: 'Can I view this website in another language?',
+      a: 'Yes. Use the Google Translate language selector in the top header to view the website in 25 languages including Hindi, Marathi, Gujarati, Arabic, French, Chinese, and more.',
+    },
+  ];
+
+  toggleFaq(index: number): void {
+    this.openFaqIndex.update((cur) => (cur === index ? null : index));
+  }
+
   private contactLoadedAt = Date.now();
   private quoteOpenedAt = Date.now();
 

@@ -845,6 +845,60 @@ export class AuthService {
     }
   }
 
+  async updateAccessUser(
+    id: string,
+    payload: { name: string; role: string }
+  ): Promise<AdminAccessUser> {
+    const cleanName = payload.name.trim();
+    const cleanRole = payload.role.trim() || 'Admin';
+    if (!cleanName) {
+      throw new Error('Username / Full Name is required.');
+    }
+
+    this.loading.startTask('Updating user details…');
+    try {
+      const db = getFirebaseDb();
+      const ref = doc(db, 'admin_users', normalizeEmailInput(id));
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        throw new Error('User not found.');
+      }
+      const d = snap.data() as StoredAdminDoc;
+      await updateDoc(ref, {
+        name: cleanName,
+        role: cleanRole,
+      });
+
+      const current = this.currentAdmin();
+      if (current && normalizeEmailInput(current.email) === normalizeEmailInput(d.email)) {
+        this.saveSession({
+          user: {
+            ...current,
+            name: cleanName,
+            role: cleanRole,
+          },
+          otpResetPending: this.sessionSignal()?.otpResetPending,
+        });
+      }
+
+      return {
+        id: snap.id,
+        name: cleanName,
+        email: d.email,
+        role: cleanRole,
+        hasAccess: Boolean(d.hasAccess),
+        isPrimary: Boolean(d.isPrimary),
+        createdAt: d.createdAt,
+        lastLoginAt: d.lastLoginAt ?? null,
+        passwordUpdatedAt: d.passwordUpdatedAt ?? null,
+      };
+    } catch (err) {
+      throw mapFirestoreError(err, 'Unable to update user details.');
+    } finally {
+      this.loading.endTask();
+    }
+  }
+
   async adminResetUserPassword(
     id: string,
     newPassword: string

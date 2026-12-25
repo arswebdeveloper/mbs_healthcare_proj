@@ -171,6 +171,13 @@
                     <button
                       type="button"
                       class="act-btn"
+                      (click)="openEditModal(u)"
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="act-btn"
                       (click)="openResetModal(u)"
                     >
                       🔑 Reset Password
@@ -198,6 +205,68 @@
     }
   </section>
 </div>
+
+<!-- Edit User Modal (Username & Role) -->
+@if (editTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeEditModal()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Edit User Record</span>
+          <h2>{{ target.email }}</h2>
+        </div>
+        <button type="button" class="close-x" (click)="closeEditModal()">
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="confirmEditUser()" class="reset-body">
+        <label class="field">
+          <span>Username / Full Name *</span>
+          <input
+            name="editName"
+            [ngModel]="editName()"
+            (ngModelChange)="editName.set($event)"
+            placeholder="e.g. Priya Sharma"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Role *</span>
+          <select
+            name="editRole"
+            [ngModel]="editRole()"
+            (ngModelChange)="editRole.set($event)"
+          >
+            <option value="Super Admin">Super Admin</option>
+            <option value="Admin">Admin</option>
+            <option value="Manager">Product Manager</option>
+            <option value="Sales">Sales Coordinator</option>
+          </select>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn o2" (click)="closeEditModal()">
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn"
+            [disabled]="!editName().trim()"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
 
 <!-- Admin Reset User Password Modal -->
 @if (resetTarget(); as target) {
