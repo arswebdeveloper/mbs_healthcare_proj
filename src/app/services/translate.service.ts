@@ -182,10 +182,15 @@ export class TranslateService {
       const bannerFrame = document.querySelector(
         'iframe.goog-te-banner-frame'
       ) as HTMLIFrameElement | null;
-      const restoreBtn =
-        bannerFrame?.contentDocument?.querySelector(
-          'button[id$=".restore"]'
-        ) as HTMLButtonElement | null;
+      let restoreBtn: HTMLButtonElement | null = null;
+      try {
+        restoreBtn =
+          bannerFrame?.contentDocument?.querySelector(
+            'button[id$=".restore"]'
+          ) as HTMLButtonElement | null;
+      } catch {
+        restoreBtn = null;
+      }
       if (restoreBtn) {
         restoreBtn.click();
         return;
