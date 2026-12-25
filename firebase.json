@@ -4,7 +4,7 @@
   },
   "hosting": {
     "site": "mbs-healthcare-proj",
-    "public": "dist/mbs-healthcare/browser",
+    "public": "maintenance",
     "ignore": [
       "firebase.json",
       "**/.*",
